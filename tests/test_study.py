@@ -42,7 +42,8 @@ class AquTree(unittest.TestCase):
         with self.assertRaises(KeyError):
             m.set_constant("nope", 1)
         with self.assertRaises(ValueError):
-            m.set_grid_points("Biofilm", 2)
+            m.set_grid_points("Biofilm", 6)  # AQUASIM 2.1g reads 7 or more
+        m.set_grid_points("Biofilm", 7)
 
     def test_number_format(self):
         self.assertEqual([aquasim_number(x) for x in ["3.0", "0.00002", "1e6", "0.1", "-1e-6", "1e15"]],

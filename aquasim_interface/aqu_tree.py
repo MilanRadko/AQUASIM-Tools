@@ -21,6 +21,9 @@ import math
 from pathlib import Path
 
 LINE = 62
+# Smallest number of grid points AQUASIM 2.1g accepts for a biofilm compartment
+# (7 grid points = 5 volumes; tested 2026-12-16: 5 grid points -> "problem during reading loadfile").
+MIN_GRID_POINTS = 7
 
 
 class AquFormatError(ValueError):
@@ -194,8 +197,9 @@ class AquModel:
         return int(self._find("COMPSYS", "FILMCOMP", compartment)[21])
 
     def set_grid_points(self, compartment: str, number: int) -> None:
-        if int(number) != number or number < 3:
-            raise ValueError("The number of grid points must be a whole number of at least 3.")
+        if int(number) != number or number < MIN_GRID_POINTS:
+            raise ValueError(f"The number of grid points must be a whole number of at least {MIN_GRID_POINTS} "
+                             "(AQUASIM 2.1g does not read fewer).")
         self._find("COMPSYS", "FILMCOMP", compartment)[21] = str(int(number))
 
     # --------------------------------------------------------- calculations

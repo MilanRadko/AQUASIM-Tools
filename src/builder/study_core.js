@@ -5,6 +5,7 @@
 var StudyCore = (function () {
   "use strict";
 
+  var MIN_GRID = 7; // smallest number of grid points AQUASIM 2.1g reads (tested 2026-12-16)
   var NUM = /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/;
 
   function round(x) { return Number(x.toPrecision(12)); }
@@ -38,7 +39,7 @@ var StudyCore = (function () {
       } else throw new Error("Unknown mode " + spec.mode);
       if (!out.length) throw new Error("No values.");
       if (integer) {
-        out.forEach(function (v) { if (v !== Math.round(v) || v < 3) throw new Error("Grid points must be whole numbers ≥ 3 (got " + v + ")."); });
+        out.forEach(function (v) { if (v !== Math.round(v) || v < MIN_GRID) throw new Error("Grid points must be whole numbers ≥ " + MIN_GRID + " (got " + v + "); AQUASIM 2.1g does not read fewer (7 grid points = 5 volumes)."); });
       }
       var seen = {};
       out.forEach(function (v) { if (seen[v]) throw new Error("Value " + v + " appears twice."); seen[v] = true; });
@@ -171,7 +172,7 @@ var StudyCore = (function () {
     return "& " + psQuote(st.python || "python") + " " + psQuote(joinWin(st.scriptDir, st.name + ".py"));
   }
 
-  return { values: values, runCount: runCount, runs: runs, estimate: estimate, duration: duration,
+  return { MIN_GRID: MIN_GRID, values: values, runCount: runCount, runs: runs, estimate: estimate, duration: duration,
            toml: toml, script: script, powershell: powershell, joinWin: joinWin };
 })();
 if (typeof module !== "undefined" && module.exports) module.exports = StudyCore;

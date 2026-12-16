@@ -102,7 +102,7 @@
     tr.appendChild(el("td", null, [el("code", { text: label })]));
     tr.appendChild(el("td", { text: String(current) }));
     tr.appendChild(el("td", { text: unit || "" }));
-    tr.appendChild(el("td", { cls: "muted", text: range ? range[0] + " … " + range[1] : "≥ 3" }));
+    tr.appendChild(el("td", { cls: "muted", text: range ? range[0] + " … " + range[1] : "≥ " + S.MIN_GRID + " (5 volumes)" }));
     var cell = el("td");
     if (f) cell.appendChild(valueEditor(f));
     tr.appendChild(cell);

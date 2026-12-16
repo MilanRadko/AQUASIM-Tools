@@ -38,6 +38,7 @@ class ToolLogic(unittest.TestCase):
         self.assertEqual(v[3]["values"], [0.01, 0.1, 1])
         self.assertIn("Outside the range", v[4]["error"])
         self.assertIn("whole numbers", v[5]["error"])
+        self.assertIn("≥ 7", v[6]["error"])
 
     def test_runs_and_estimate(self):
         self.assertEqual(self.r["runCount"], 12)
