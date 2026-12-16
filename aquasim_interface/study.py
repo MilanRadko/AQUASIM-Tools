@@ -292,6 +292,13 @@ class StudyRunner:
             self.done += 1
             values = ", ".join(f"{k}={v}" for k, v in run["values"].items())
             self.out(f"[{self.done}/{total}] {run['id']} {status['status']} in {status['seconds']} s ({values})")
+            if status["status"] == "failed":
+                lines = [line for line in status["error"].splitlines() if line.strip()][:1]
+                log = d / "aquasim.log"
+                if log.is_file():
+                    tail = [x for x in log.read_text(errors="replace").splitlines() if x.strip()][-4:]
+                    lines += ["AQUASIM log, last lines:"] + ["  " + x for x in tail]
+                self.out("      " + "\n      ".join(lines) + f"\n      (details: {d / 'status.json'})")
 
     def collect(self) -> Path:
         """All results in one table (long format, one row per output value)."""
