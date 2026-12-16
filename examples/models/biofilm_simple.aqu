@@ -1,0 +1,47 @@
+
+AQUASIM
+Version 2.1g (win/mfc)
+
+{AQUASYS}{{OPTIONS}{{3}{SECANT}{100}{FALSE}}{VARSYS}{{CONSTVAR
+}{{1}{mue_H}{maximum specific growth rate of heterotrophs}{d-1
+}{6}{1}{0}{20}{FALSE}{FALSE}}{CONSTVAR}{{1}{Y_H}{heterotrophic
+ yield}{gCOD gCOD-1}{0.67}{1}{0}{1}{FALSE}{FALSE}}{CONSTVAR}{{
+1}{K_S}{half-saturation constant of substrate}{gCOD m-3}{20}{1
+}{0}{1000}{FALSE}{FALSE}}{CONSTVAR}{{1}{K_O}{half-saturation c
+onstant of oxygen}{gO2 m-3}{0.2}{1}{0}{10}{FALSE}{FALSE}}{CONS
+TVAR}{{1}{b_H}{decay rate of heterotrophs}{d-1}{0.62}{1}{0}{5}
+{FALSE}{FALSE}}{CONSTVAR}{{1}{f_i}{inert fraction of decayed b
+iomass}{-}{0.08}{1}{0}{1}{FALSE}{FALSE}}{CONSTVAR}{{1}{rho_X}{
+density of particulate COD in the biofilm}{gCOD m-3}{60000}{1}
+{1}{1000000}{FALSE}{FALSE}}{CONSTVAR}{{1}{D_S}{diffusivity of 
+substrate}{m2 d-1}{0.0001}{1}{0}{0.01}{FALSE}{FALSE}}{CONSTVAR
+}{{1}{D_O2}{diffusivity of oxygen}{m2 d-1}{0.00022}{1}{0}{0.01
+}{FALSE}{FALSE}}{CONSTVAR}{{1}{S_in}{substrate concentration i
+n the inflow}{gCOD m-3}{100}{1}{0}{10000}{FALSE}{FALSE}}{CONST
+VAR}{{1}{S_O2_in}{oxygen concentration in the inflow}{gO2 m-3}
+{8}{1}{0}{50}{FALSE}{FALSE}}{CONSTVAR}{{1}{Q_in}{inflow}{m3 d-
+1}{0.1}{1}{0}{100}{FALSE}{FALSE}}{CONSTVAR}{{1}{u_det}{detachm
+ent velocity}{m d-1}{0.0001}{1}{0}{1}{FALSE}{FALSE}}{STATEVAR}
+{{1}{S}{readily biodegradable substrate}{gCOD m-3}{VOL}{1e-006
+}{1e-006}}{STATEVAR}{{1}{S_O2}{dissolved oxygen}{gO2 m-3}{VOL}
+{1e-006}{1e-006}}{STATEVAR}{{1}{X_H}{heterotrophic biomass}{gC
+OD m-3}{VOL}{1e-006}{1e-006}}{STATEVAR}{{1}{X_I}{inert particu
+late COD}{gCOD m-3}{VOL}{1e-006}{1e-006}}}{PROCSYS}{{DYNPROC}{
+{1}{growth_H}{aerobic growth of heterotrophs}{mue_H*S/(K_S+S)*
+S_O2/(K_O+S_O2)*X_H}{{S}{-1/Y_H}{S_O2}{-(1-Y_H)/Y_H}{X_H}{1}}}
+{DYNPROC}{{1}{decay_H}{decay of heterotrophs (part becomes ine
+rt)}{b_H*X_H}{{X_H}{-1}{X_I}{f_i}{S}{1-f_i}}}}{COMPSYS}{{FILMC
+OMP}{{5}{Biofilm}{aerobic heterotrophic biofilm}{0}{{S}{S_O2}{
+X_H}{X_I}}{{growth_H}{decay_H}}{TRUE}{Q_in}{{S}{S_in*Q_in}{S_O
+2}{S_O2_in*Q_in}}{{1}{L_f}{0.0001}{1}{X_H}{0.18*rho_X}{1}{X_I}
+{0.02*rho_X}{0}{S}{S_in}{1}{S}{S_in}{0}{S_O2}{S_O2_in}{1}{S_O2
+}{S_O2_in}}{{X_H}{rho_X}{0}{0}{0}{0}{0}{0}{0}{X_I}{rho_X}{0}{0
+}{0}{0}{0}{0}{0}}{{S}{0}{D_S}{S_O2}{0}{D_O2}}{FALSE}{0.01}{0.0
+1}{FALSE}{FALSE}{TRUE}{u_det}{1}{0}{20}{FALSE}{0.001}{0.001}{0
+.001}{0.001}{0.001}{1e-007}{0.001}{0.001}}}{LINKSYS}{}{CALCSYS
+}{{CALC}{{2}{calc}{100 days, output every day}{0}{0}{FALSE}{{1
+}{100}}{TRUE}{FALSE}}}{FITSYS}{}{NUMPAR}{{2}{1}{1000}{0}{TRUE}
+{5}{1000}{0.005}}{PLOTSYS}{{PLOTLISOPT}{{1}{4}{TAB}}{PLOTFILOP
+T}{{2}{A4}{TRUE}{1}{1}{1}{1}{2.5}{2}{4}{10}{8}{8}{8}{TRUE}{TRU
+E}{FALSE}}{PLOTSCROPT}{{1}{600}{400}{25}{25}{25}{25}{50}{20}{1
+4}{10}{12}}}{STATESYS}{}}

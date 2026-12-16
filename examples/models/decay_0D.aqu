@@ -1,0 +1,23 @@
+
+AQUASIM
+Version 2.1g (win/mfc)
+
+{AQUASYS}{{OPTIONS}{{3}{SECANT}{100}{FALSE}}{VARSYS}{{CONSTVAR
+}{{1}{k}{decay-constant}{d^-1}{0.1}{0.01}{0.001}{1}{FALSE}{FAL
+SE}}{STATEVAR}{{1}{S}{Storage}{mg/l}{VOL}{1e-006}{1e-006}}}{PR
+OCSYS}{{DYNPROC}{{1}{Decay}{decay process}{k*S}{{S}{-1}}}}{COM
+PSYS}{{MIXCOMP}{{4}{Batch}{Mixed Reactor Compartment; single d
+ecay reaction}{0}{{S}}{{Decay}}{TRUE}{0}{}{{0}{S}{10}}{TRUE}{1
+}{}{0.001}{0.001}{0.001}{0.001}}}{LINKSYS}{}{CALCSYS}{{CALC}{{
+2}{calc1}{decay in cstr}{0}{0}{FALSE}{{0.5}{20}}{TRUE}{FALSE}}
+}{FITSYS}{}{NUMPAR}{{2}{1}{1000}{0}{TRUE}{5}{1000}{0.005}}{PLO
+TSYS}{{PLOTLISOPT}{{1}{4}{TAB}}{PLOTFILOPT}{{2}{A4}{TRUE}{1}{1
+}{1}{1}{2.5}{2}{4}{10}{8}{8}{8}{TRUE}{TRUE}{FALSE}}{PLOTSCROPT
+}{{1}{600}{400}{25}{25}{25}{25}{50}{20}{14}{10}{12}}{PLOT}{{2}
+{plot1}{decay in CSTR}{}{}{}{TIME}{0}{TRUE}{20}{TRUE}{0}{TRUE}
+{5}{TRUE}{0}{TRUE}{10}{TRUE}{0}{TRUE}{1}{TRUE}{{S}{0}{Batch}{0
+}{0}{FALSE}{VAL}{}{}{TRUE}{SOL}{2}{BLA}{FALSE}{CIRC}{6}{BLA}}}
+{PLOT}{{2}{plot3}{}{}{}{}{TIME}{-1e-006}{TRUE}{1e-006}{TRUE}{-
+1e-006}{TRUE}{5e-007}{TRUE}{0}{TRUE}{15}{TRUE}{0}{TRUE}{5}{TRU
+E}{{S}{0}{Batch}{0}{0}{FALSE}{VAL}{}{}{TRUE}{SOL}{2}{BLA}{FALS
+E}{CIRC}{6}{BLA}}}}{STATESYS}{}}
