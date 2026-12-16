@@ -4,7 +4,7 @@
     python scripts/build_html.py          # writes tools/model_viewer.html and tools/study_builder.html
     python scripts/build_html.py --check  # fails if the files in tools/ are not up to date
 
-Sources: src/viewer/{shell.html,core.js,ui.js}, src/builder/{shell.html,study_core.js,ui.js}
+Sources: src/viewer/{shell.html,core.js,ui.js}, src/builder/{shell.html,study_core.js,designs.js,ui.js}
 (the builder uses the viewer's core) and the published reference values in
 data/references/*.csv (long format; every row must have status "approved"),
 for the builder the measured run times in data/run_times/*.json.
@@ -72,6 +72,7 @@ def builder() -> str:
                         f'<script type="application/json" id="profiles-builtin">{profiles}</script>')
     html = html.replace("/*CORE*/", (ROOT / "src" / "viewer" / "core.js").read_text(encoding="utf-8"))
     html = html.replace("/*STUDY*/", (ROOT / "src" / "builder" / "study_core.js").read_text(encoding="utf-8"))
+    html = html.replace("/*DESIGNS*/", (ROOT / "src" / "builder" / "designs.js").read_text(encoding="utf-8"))
     return html.replace("/*UI*/", (ROOT / "src" / "builder" / "ui.js").read_text(encoding="utf-8"))
 
 

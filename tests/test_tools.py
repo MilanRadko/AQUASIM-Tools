@@ -60,6 +60,21 @@ class ToolLogic(unittest.TestCase):
         self.assertEqual(self.r["powershell"], "& 'C:\\Program Files\\Python312\\python.exe' 'C:\\studies\\demo.py'")
         self.assertIn("letters, digits", self.r["badName"])
 
+    def test_designs(self):
+        expected = {"3-1": 3, "4-1": 4, "5-1": 5, "5-2": 3, "6-1": 6, "6-2": 4, "6-3": 3, "7-1": 7, "7-2": 4, "7-3": 4,
+                    "7-4": 3, "8-2": 5, "8-3": 4, "8-4": 4, "9-3": 4, "9-4": 4, "9-5": 3, "10-4": 4, "10-5": 4,
+                    "10-6": 3, "11-5": 4, "11-6": 4, "11-7": 3}  # resolutions of the standard designs
+        self.assertEqual(self.r["resolutions"], expected)
+        self.assertTrue(self.r["fractionalOrthogonal"])
+        self.assertEqual(self.r["pb"], [[7, 8, True], [11, 12, True], [15, 16, True], [19, 20, True], [23, 24, True], [31, 32, True]])
+        self.assertEqual(self.r["bbd"], [13, 25, 41])
+        self.assertEqual(self.r["ccd"], [9, 15, 45, 81])
+        self.assertEqual(self.r["lhsStrata"], [12, 12, 12])  # every interval used once per factor
+        self.assertTrue(self.r["lhsSameSeed"])
+        self.assertEqual(self.r["morris"], {"runs": 25, "oneChangePerStep": True, "inRange": True})
+        self.assertEqual(self.r["oat"], [[0.5, 2], [0.1, 2], [1, 2], [0.5, 1], [0.5, 3]])
+        self.assertEqual(self.r["decodeLog"], [0.01, 0.1, 1])
+
     def test_runner_reads_builder_output_in_the_same_order(self):
         with tempfile.TemporaryDirectory() as tmp:
             p = Path(tmp) / "demo.toml"

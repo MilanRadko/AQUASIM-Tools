@@ -188,6 +188,36 @@ coordinate_mode = "r"
         _, row = run_model(AquModel.read(study.model), study, study.runs[0]["values"])
         self.assertEqual(len(row), 1)
 
+    @unittest.skipIf(os.name == "nt", "stand-in program is a POSIX script")
+    def test_explicit_runs(self):
+        p = self.write()
+        text = p.read_text().replace('values = [10, 20, 50]', 'values = [10, 20]').replace("values = [0.2, 0.4]", "values = [0.2, 0.4, 0.3]")
+        text = text.replace("[[output]]", '''[design]
+type = "oat"
+
+[[run]]
+values = { "grid_points[Biofilm]" = 10, b_H = 0.3 }
+changed = "(model values)"
+
+[[run]]
+values = { "grid_points[Biofilm]" = 20, b_H = 0.2 }
+changed = "b_H"
+
+[[output]]''', 1)
+        p.write_text(text)
+        study = load_study(p)
+        self.assertEqual([r["values"] for r in study.runs], [{"grid_points[Biofilm]": 10, "b_H": 0.3}, {"grid_points[Biofilm]": 20, "b_H": 0.2}])
+        self.assertEqual(study.design, {"type": "oat"})
+        self.assertEqual(StudyRunner(study, out=lambda s: None).execute(), 0)
+        with (study.result_dir / "design.csv").open(encoding="utf-8") as fh:
+            rows = list(csv.reader(fh, delimiter=";"))
+        self.assertEqual(rows[0], ["run", "grid_points[Biofilm]", "b_H", "changed"])
+        self.assertEqual(rows[2], ["run0002", "20", "0.2", "b_H"])
+        bad = p.read_text().replace('values = { "grid_points[Biofilm]" = 20, b_H = 0.2 }', 'values = { b_H = 0.2 }')
+        p.write_text(bad)
+        with self.assertRaisesRegex(ValueError, "missing"):
+            load_study(p)
+
     def test_checks(self):
         from aquasim_interface.study import check_model
         bad = self.write(extra='\n[[factor]]\nkind = "constant"\nname = "f_i"\nvalues = [0.5, 2]\n')

@@ -2,8 +2,11 @@
 """Run a study: many AQUASIM simulations from one model with varied inputs.
 
 A study is described in a TOML file (written by tools/study_builder.html or by
-hand). Stage 1 varies constants and the number of grid points of biofilm
-compartments, as a full factorial design (every combination). Each run gets its
+hand). It varies constants and the number of grid points of biofilm
+compartments: either every combination of the factor values (full factorial,
+the default) or the runs listed explicitly in ``[[run]]`` tables, as written by
+the study builder for reduced designs (fractional factorial, Plackett–Burman,
+Box–Behnken, central composite, Latin hypercube, Morris, one at a time). Each run gets its
 own folder with the changed model, the AQUASIM input files, the result and the
 log, and is executed with ``aquasimb -r``. Several runs are executed in
 parallel. Finished runs are skipped when the study is started again.
@@ -30,6 +33,12 @@ Study file::
     kind = "constant"
     name = "b_H"
     values = [0.2, 0.4]
+
+    # Optional: explicit runs instead of all combinations (written by the study builder)
+    # [design]
+    # type = "lhs"
+    # [[run]]
+    # values = { "grid_points[Biofilm]" = 20, b_H = 0.31 }
 
     [[output]]                    # one .def request, see definitions.py
     variables = ["X_I", "S_O2"]
@@ -90,6 +99,7 @@ class Study:
     end_time: float | None = None
     source: Path | None = None
     runs: list[dict] = field(default_factory=list)
+    design: dict = field(default_factory=lambda: {"type": "full"})
 
 
 def clean_path(value: str | None) -> str:
@@ -120,7 +130,7 @@ def load_study(path: str | Path) -> Study:
         if f.get("kind") not in KINDS:
             raise ValueError(f"Factor {i}: kind must be one of {KINDS}.")
         values = list(f.get("values", []))
-        if not values:
+        if not values and not data.get("run"):
             raise ValueError(f"Factor {i} ({f.get('name')}): no values.")
         if len(set(map(float, values))) != len(values):
             raise ValueError(f"Factor {i} ({f.get('name')}): repeated values.")
@@ -145,8 +155,38 @@ def load_study(path: str | Path) -> Study:
         outputs=outputs,
         source=path,
     )
-    study.runs = expand(study.factors)
+    if data.get("run"):
+        study.runs = explicit_runs(data["run"], study.factors)
+        study.design = dict(data.get("design", {"type": "explicit"}))
+    else:
+        study.runs = expand(study.factors)
     return study
+
+
+def explicit_runs(items: list[dict], factors: list[Factor]) -> list[dict]:
+    """Runs given one by one ([[run]] tables): every run sets every factor."""
+    keys = [f.key for f in factors]
+    kinds = {f.key: f.kind for f in factors}
+    runs = []
+    for number, item in enumerate(items, start=1):
+        values = dict(item.get("values", {}))
+        missing = [k for k in keys if k not in values]
+        extra = [k for k in values if k not in keys]
+        if missing or extra:
+            raise ValueError(f"Run {number}: values must set exactly the factors {keys} (missing {missing}, unknown {extra}).")
+        for k, v in values.items():
+            if isinstance(v, bool) or not isinstance(v, (int, float)):
+                raise ValueError(f"Run {number}: {k} = {v!r} is not a number.")
+            if kinds[k] == "grid_points" and (int(v) != v or v < MIN_GRID_POINTS):
+                raise ValueError(f"Run {number}: grid points must be whole numbers >= {MIN_GRID_POINTS}.")
+        meta = {k: v for k, v in item.items() if k != "values"}
+        runs.append({"id": f"run{number:04d}", "values": {k: values[k] for k in keys}, "meta": meta})
+    if not runs:
+        raise ValueError("[[run]] tables are empty.")
+    for f in factors:  # documentation: the levels that occur
+        if not f.values:
+            f.values = sorted({r["values"][f.key] for r in runs})
+    return runs
 
 
 def expand(factors: list[Factor]) -> list[dict]:
@@ -169,7 +209,8 @@ def check_model(study: Study) -> AquModel:
             if f.name not in constants:
                 raise ValueError(f"Constant {f.name} not found in {study.model.name}.")
             c = constants[f.name]
-            bad = [v for v in f.values if not c.minimum <= float(v) <= c.maximum]
+            used = sorted({r["values"][f.key] for r in study.runs}) if study.runs else f.values
+            bad = [v for v in used if not c.minimum <= float(v) <= c.maximum]
             if bad:
                 raise ValueError(f"{f.name}: values {bad} outside the range [{c.minimum:g}, {c.maximum:g}] set in the model.")
         elif f.name not in films:
@@ -253,6 +294,19 @@ class StudyRunner:
         self.lock = threading.Lock()
         self.done = 0
 
+    def write_design(self) -> Path:
+        """design.csv: one row per run with the factor values and the design information
+        (e.g. trajectory and step of a Morris design, coded levels)."""
+        keys = [f.key for f in self.study.factors]
+        extra = sorted({k for r in self.study.runs for k in r.get("meta", {})})
+        path = self.study.result_dir / "design.csv"
+        with path.open("w", newline="", encoding="utf-8") as fh:
+            w = csv.writer(fh, delimiter=";")
+            w.writerow(["run"] + keys + extra)
+            for r in self.study.runs:
+                w.writerow([r["id"]] + [r["values"][k] for k in keys] + [r.get("meta", {}).get(k, "") for k in extra])
+        return path
+
     def run_dir(self, run: dict) -> Path:
         return self.study.result_dir / "runs" / run["id"]
 
@@ -281,8 +335,11 @@ class StudyRunner:
                     "platform": platform.platform(), "logical_processors": os.cpu_count(),
                     "started": datetime.now(timezone.utc).isoformat(timespec="seconds")}
             (s.result_dir / "study_info.json").write_text(json.dumps(info, indent=2), encoding="utf-8")
+            info["design"] = s.design
+            (s.result_dir / "study_info.json").write_text(json.dumps(info, indent=2), encoding="utf-8")
             if s.source:
                 (s.result_dir / "study.toml").write_text(s.source.read_text(encoding="utf-8"), encoding="utf-8")
+            self.write_design()
         else:
             base = base_model(s)
             s.result_dir.mkdir(parents=True, exist_ok=True)

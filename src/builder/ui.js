@@ -3,9 +3,10 @@
 // with textContent, never as HTML.
 (function () {
   "use strict";
-  var C = AquCore, S = StudyCore;
+  var C = AquCore, S = StudyCore, D = Designs;
   var STORE = "aquasim-study-builder-v1";
-  var state = { model: null, desc: null, fileName: "", factors: {}, outputs: [], profiles: [], profile: null, endTimeText: "" };
+  var state = { model: null, desc: null, fileName: "", factors: {}, outputs: [], profiles: [], profile: null, endTimeText: "",
+                design: { type: "full", p: 0, runs: "", seed: "1", trajectories: "10" } };
 
   function $(sel) { return document.querySelector(sel); }
   function el(tag, attrs, children) {
@@ -108,7 +109,11 @@
     var tr = el("tr", { cls: f ? "on" : "" });
     var cb = el("input", { type: "checkbox" }); cb.checked = !!f;
     cb.addEventListener("change", function () {
-      if (cb.checked) state.factors[key] = { kind: kind, name: name, spec: { mode: "list", text: String(current) }, integer: integer, range: range };
+      if (cb.checked) {
+        var base = Number(current), lo = range ? Math.max(range[0], base / 2) : base, hi = range ? Math.min(range[1], base * 2) : base;
+        state.factors[key] = { kind: kind, name: name, spec: { mode: "list", text: String(current) }, integer: integer, range: range, base: base,
+                               dspec: { low: String(Number(lo.toPrecision(6))), high: String(Number(hi.toPrecision(6))), log: false } };
+      }
       else delete state.factors[key];
       renderFactors(); renderRun(); renderGenerate();
     });
@@ -118,7 +123,7 @@
     tr.appendChild(el("td", { text: unit || "" }));
     tr.appendChild(el("td", { cls: "muted", text: range ? range[0] + " … " + range[1] : "≥ " + S.MIN_GRID + " (5 volumes)" }));
     var cell = el("td");
-    if (f) cell.appendChild(valueEditor(f));
+    if (f) cell.appendChild(state.design.type !== "full" && f.kind === "constant" ? rangeEditor(f) : valueEditor(f));
     tr.appendChild(cell);
     return tr;
   }
@@ -153,16 +158,158 @@
       f.values = r.values; f.error = r.error;
       out.className = "vals" + (r.error ? " err" : "");
       out.textContent = r.error ? r.error : "→ " + r.values.join(", ") + " (" + r.values.length + ")";
-      renderRun(); renderGenerate();
+      renderDesignInfo(); renderRun(); renderGenerate();
     }
     update();
     return box;
   }
 
+  // Low / high (and log scale) of a constant for reduced designs.
+  function rangeEditor(f) {
+    var box = el("div", { cls: "valued" });
+    function inp(key, ph) {
+      var i = el("input", { type: "text", placeholder: ph, value: f.dspec[key] }); i.style.width = "7em";
+      i.addEventListener("input", function () { f.dspec[key] = i.value; check(); });
+      box.appendChild(el("label", null, [ph + " ", i]));
+    }
+    inp("low", "low"); inp("high", "high");
+    var lg = el("input", { type: "checkbox" }); lg.checked = !!f.dspec.log;
+    lg.addEventListener("change", function () { f.dspec.log = lg.checked; check(); });
+    box.appendChild(el("label", { title: "Spread the values evenly on a logarithmic scale (rates, half-saturation constants)" }, [lg, " log"]));
+    var msg = el("span", { cls: "vals" }); box.appendChild(msg);
+    function check() {
+      f.derror = rangeError(f);
+      msg.className = "vals" + (f.derror ? " err" : "");
+      msg.textContent = f.derror || "";
+      renderDesignInfo(); renderRun(); renderGenerate();
+    }
+    f.derror = rangeError(f); msg.className = "vals" + (f.derror ? " err" : ""); msg.textContent = f.derror || "";
+    return box;
+  }
+  function rangeError(f) {
+    var lo = S.values({ mode: "list", text: f.dspec.low }), hi = S.values({ mode: "list", text: f.dspec.high });
+    if (lo.error || lo.values.length !== 1 || hi.error || hi.values.length !== 1) return "low and high: one number each";
+    var a = lo.values[0], b = hi.values[0];
+    if (!(a < b)) return "low must be below high";
+    if (f.range && (a < f.range[0] || b > f.range[1])) return "outside the range " + f.range[0] + " … " + f.range[1] + " set in the model";
+    if (f.dspec.log && a <= 0) return "log scale needs low > 0";
+    return null;
+  }
+  // The design: constant columns from the chosen design, crossed with every combination of grid points.
+  function designResult() {
+    var fs = factorsList(), consts = fs.filter(function (f) { return f.kind === "constant"; }), grids = fs.filter(function (f) { return f.kind === "grid_points"; });
+    var ds = state.design;
+    if (ds.type === "full") return null;
+    var errs = consts.filter(function (f) { return rangeError(f); }).map(function (f) { return f.name + ": " + rangeError(f); });
+    grids.forEach(function (f) { if (f.error || !(f.values || []).length) errs.push("Grid points " + f.name + ": " + (f.error || "no values")); });
+    if (!consts.length) errs.push("Tick at least one constant for this design.");
+    if (errs.length) return { error: errs.join(" · ") };
+    var spec = { type: ds.type, p: Number(ds.p) || 0, seed: Number(ds.seed) || 1,
+                 runs: Number(ds.runs) || 10 * consts.length, trajectories: Number(ds.trajectories) || 10, levels: 4 };
+    var d;
+    try {
+      d = D.make(spec, consts.map(function (f) {
+        return { low: Number(f.dspec.low), high: Number(f.dspec.high), log: !!f.dspec.log, base: f.base };
+      }));
+    } catch (e) { return { error: e.message }; }
+    var gridRows = S.runs(grids.map(function (f) { return { values: f.values }; }));
+    var rows = [], meta = [];
+    gridRows.forEach(function (g) {
+      d.values.forEach(function (v, i) {
+        rows.push(g.concat(v));
+        var m = {}, src = d.meta[i] || {};
+        if (src.trajectory != null) { m.trajectory = src.trajectory; m.step = src.step; m.changed = src.factorIndex != null ? consts[src.factorIndex].name : ""; }
+        if (spec.type === "oat") { m.changed = src.factorIndex != null ? consts[src.factorIndex].name : "(model values)"; m.level = src.level == null ? "model" : src.level < 0 ? "low" : "high"; }
+        meta.push(m);
+      });
+    });
+    var label = D.TYPES.filter(function (t) { return t.id === spec.type; })[0].label.split(" (")[0];
+    var info = { type: spec.type };
+    if (spec.type === "fractional") { info.fraction = "2^(" + consts.length + "-" + spec.p + ")"; info.resolution = d.info.resolution === Infinity ? "full" : d.info.resolution; if (d.info.generators.length) info.generators = d.info.generators.join(", "); }
+    if (spec.type === "lhs") { info.points = d.info.runs; info.seed = spec.seed; }
+    if (spec.type === "morris") { info.trajectories = spec.trajectories; info.levels = 4; info.seed = spec.seed; }
+    if (spec.type === "pb") info.runs_in_design = d.info.runs;
+    var scales = consts.map(function (f) { return f.name + (f.dspec.log ? " log" : " linear") + " " + f.dspec.low + "…" + f.dspec.high; });
+    info.ranges = scales.join("; ");
+    return { rows: rows, meta: meta, design: d, label: label, info: info, consts: consts, grids: grids, gridCombos: gridRows.length };
+  }
+
+  function renderDesignInfo() {
+    var box = $("#design-info");
+    if (!box) return;
+    clear(box);
+    var r = designResult();
+    if (!r) { box.appendChild(el("p", { cls: "muted", text: "Every combination of the values is simulated." })); return; }
+    if (r.error) { box.appendChild(el("p", { cls: "err", text: r.error })); return; }
+    var d = r.design, ds = state.design, k = r.consts.length;
+    var full2 = Math.pow(2, k), full3 = Math.pow(3, k);
+    var txt = d.values.length + " design points" + (r.gridCombos > 1 ? " × " + r.gridCombos + " grid settings" : "") + " = " + r.rows.length + " runs" +
+      "  (for comparison, all combinations of " + k + " factors: 2 levels " + full2 + ", 3 levels " + full3 + ").";
+    box.appendChild(el("p", null, [el("b", { text: txt })]));
+    var notes = {
+      oat: "Each factor is set to low and high once, all others stay at the model value. Shows local effects only; no interactions.",
+      fractional: d.info.generators && d.info.generators.length ? "Generators: " + d.info.generators.join(", ") + ". " + D.resolutionText(d.info.resolution) + "." : D.resolutionText(Infinity) + ".",
+      pb: "Plackett–Burman with " + d.info.runs + " runs" + (d.info.unused ? " (" + d.info.unused + " columns unused)" : "") + ": main effects only; they are aliased with two-factor interactions – use it to find the important factors, then study those in more detail.",
+      bbd: "Three levels (low, centre, high) without the corners of the cube; fits a quadratic model with interactions. One centre run (simulations are deterministic, repeats would give the same result).",
+      ccd: "Factorial points" + (d.info.resolution !== Infinity ? " (fraction, resolution " + d.info.resolution + ")" : "") + ", " + d.info.axial + " axial points on the faces and one centre run; fits a quadratic model.",
+      lhs: "Each factor's range is cut into " + d.info.runs + " equal intervals (on the log scale for log factors) and each interval is used once; of 200 random arrangements the one with the largest smallest distance between points is kept (seed " + d.info.seed + "). Rule of thumb: about 10 runs per factor.",
+      morris: d.info.trajectories + " trajectories of " + (k + 1) + " runs on 4 levels; each step changes one factor by 2/3 of its range. The elementary effects give the mean influence (μ*) and its variation (σ, non-linearity or interaction) of each factor. Typical: 10–20 trajectories."
+    };
+    box.appendChild(el("p", { cls: "muted", text: notes[ds.type] }));
+    var keys = r.grids.map(function (f) { return "grid " + f.name; }).concat(r.consts.map(function (f) { return f.name; }));
+    var extra = Object.keys(r.meta[0] || {});
+    var t = el("table", { cls: "data small" });
+    t.appendChild(el("thead", null, [el("tr", null, ["run"].concat(keys).concat(extra).map(function (h) { return el("th", { text: h }); }))]));
+    var tb = el("tbody");
+    r.rows.slice(0, 40).forEach(function (row, i) {
+      tb.appendChild(el("tr", null, [el("td", { text: String(i + 1) })].concat(row.map(function (v) { return el("td", { cls: "num", text: String(v) }); }))
+        .concat(extra.map(function (e) { return el("td", { text: String(r.meta[i][e]) }); }))));
+    });
+    t.appendChild(tb);
+    box.appendChild(el("div", { cls: "scroll-x" }, [t]));
+    if (r.rows.length > 40) box.appendChild(el("p", { cls: "muted", text: "… first 40 of " + r.rows.length + " runs shown." }));
+    box.appendChild(el("button", { text: "Download design (CSV)", onclick: function () {
+      var lines = [["run"].concat(keys).concat(extra).join(";")].concat(r.rows.map(function (row, i) {
+        return [i + 1].concat(row).concat(extra.map(function (e) { return r.meta[i][e]; })).join(";");
+      }));
+      download("design.csv", lines.join("\r\n") + "\r\n", "text/csv");
+    } }));
+  }
+
+  function designControls(p) {
+    var ds = state.design;
+    p.appendChild(el("h3", { text: "Design of the study" }));
+    var sel = el("select");
+    D.TYPES.forEach(function (t) { var o = el("option", { value: t.id, text: t.label }); if (t.id === ds.type) o.selected = true; sel.appendChild(o); });
+    sel.addEventListener("change", function () { ds.type = sel.value; ds.p = 0; renderFactors(); renderRun(); renderGenerate(); });
+    var row = el("div", { cls: "valued" }, [sel]);
+    var k = factorsList().filter(function (f) { return f.kind === "constant"; }).length;
+    function num(key, label, ph) {
+      var i = el("input", { type: "text", value: ds[key], placeholder: ph }); i.style.width = "6em";
+      i.addEventListener("input", function () { ds[key] = i.value; renderDesignInfo(); renderRun(); renderGenerate(); });
+      row.appendChild(el("label", null, [label + " ", i]));
+    }
+    if (ds.type === "fractional") {
+      var fs = el("select");
+      if (k >= 2) D.fractionOptions(k).forEach(function (o) {
+        var op = el("option", { value: o.p, text: o.p ? "2^(" + k + "-" + o.p + "): " + o.runs + " runs, resolution " + ["", "I", "II", "III", "IV", "V", "VI", "VII"][o.resolution] : "2^" + k + ": " + o.runs + " runs (full)" });
+        if (o.p === Number(ds.p)) op.selected = true; fs.appendChild(op);
+      });
+      fs.addEventListener("change", function () { ds.p = Number(fs.value); renderDesignInfo(); renderRun(); renderGenerate(); });
+      row.appendChild(el("label", null, ["Fraction ", fs]));
+    }
+    if (ds.type === "lhs") { num("runs", "Runs", String(10 * Math.max(1, k))); num("seed", "Seed", "1"); }
+    if (ds.type === "morris") { num("trajectories", "Trajectories", "10"); num("seed", "Seed", "1"); }
+    p.appendChild(row);
+    if (ds.type !== "full") p.appendChild(el("p", { cls: "muted", text: "For this design each ticked constant gets a low and a high value (tick log for rates and half-saturation constants spanning orders of magnitude). Grid points are not part of the design: every design point is run with each grid setting – keep one grid setting that is fine enough." }));
+    p.appendChild(el("div", { id: "design-info" }));
+  }
+
   function renderFactors() {
     var p = clear($("#sec-factors")), m = state.model;
     p.appendChild(el("h2", { text: "2  What to vary" }));
-    p.appendChild(el("p", { cls: "muted", text: "Tick the constants and grid points to vary. Every combination of the values is simulated (full factorial). Values must lie inside the range set for the constant in the model." }));
+    p.appendChild(el("p", { cls: "muted", text: "Choose the design, then tick the constants and grid points to vary. Values must lie inside the range set for the constant in the model." }));
+    designControls(p);
     var act = activeCalcs();
     p.appendChild(el("h3", { text: "Simulated time" }));
     var et = el("input", { type: "text", value: state.endTimeText, placeholder: act.length === 1 ? String(modelEnd(act[0])) : "" });
@@ -208,7 +355,7 @@
       var order = C.variableOrder ? C.variableOrder(state.desc) : null;
       if (order) vars.sort(order);
       var t = el("table", { cls: "data" });
-      t.appendChild(el("thead", null, [el("tr", null, ["", "Constant", "In model", "Unit", "Range in model", "Values"].map(function (h) { return el("th", { text: h }); }))]));
+      t.appendChild(el("thead", null, [el("tr", null, ["", "Constant", "In model", "Unit", "Range in model", state.design.type === "full" ? "Values" : "Low / high"].map(function (h) { return el("th", { text: h }); }))]));
       var tb = el("tbody"), lastCat = null;
       vars.forEach(function (v) {
         var key = "const:" + v.name;
@@ -227,6 +374,7 @@
     }
     filter.addEventListener("input", draw);
     draw();
+    renderDesignInfo();
   }
 
   function renderOutputs() {
@@ -315,13 +463,16 @@
     var p = clear($("#sec-run"));
     if (!state.model) return;
     p.appendChild(el("h2", { text: "4  Number of runs and run time" }));
-    var fs = factorsList();
-    var n = S.runCount(fs.map(function (f) { return { values: f.values || [] }; }));
+    var fs = factorsList(), dr = designResult();
+    if (dr && dr.error) { p.appendChild(el("p", { cls: "err", text: "Design not complete: " + dr.error })); return; }
+    var n = dr ? dr.rows.length : S.runCount(fs.map(function (f) { return { values: f.values || [] }; }));
     var jobs = Math.max(1, Number($("#f-jobs").value) || 1);
     var film = state.model.compartments.filter(function (c) { return c.kind === "biofilm"; })[0];
-    var est = S.estimate(fs.map(function (f) { return { kind: f.kind, values: f.values || [] }; }), state.profile, timeSpan(), film ? Number(film.gridPoints) : 0, jobs);
+    var efs = dr ? dr.grids.concat(dr.consts) : fs;
+    var est = S.estimate(efs.map(function (f) { return { kind: f.kind, values: f.values || [] }; }), state.profile, timeSpan(), film ? Number(film.gridPoints) : 0, jobs, dr ? dr.rows : null);
     var line = el("p", { cls: "big" }, [el("b", { text: n + " run" + (n === 1 ? "" : "s") }),
-      " = " + (fs.length ? fs.map(function (f) { return (f.values || []).length + " × " + (f.kind === "grid_points" ? "grid points " : "") + f.name; }).join(" · ") : "the model as it is")]);
+      " = " + (dr ? dr.label + (dr.gridCombos > 1 ? " × " + dr.gridCombos + " grid settings" : "") :
+      fs.length ? fs.map(function (f) { return (f.values || []).length + " × " + (f.kind === "grid_points" ? "grid points " : "") + f.name; }).join(" · ") : "the model as it is")]);
     p.appendChild(line);
     if (est) {
       p.appendChild(el("p", null, [el("b", { text: "Estimated duration: about " + S.duration(est.wall) }),
@@ -370,8 +521,10 @@
 
   // ---------------------------------------------------------------- generate
   function studyObject() {
-    var errs = [], fs = factorsList();
-    fs.forEach(function (f) { if (f.error || !(f.values || []).length) errs.push((f.kind === "grid_points" ? "Grid points " : "") + f.name + ": " + (f.error || "no values")); });
+    var errs = [], fs = factorsList(), dr = designResult();
+    if (dr && dr.error) errs.push("Design: " + dr.error);
+    if (dr && !dr.error) fs = dr.grids.concat(dr.consts);
+    else if (!dr) fs.forEach(function (f) { if (f.error || !(f.values || []).length) errs.push((f.kind === "grid_points" ? "Grid points " : "") + f.name + ": " + (f.error || "no values")); });
     var outs = state.outputs.map(function (o, i) {
       var times = listOf(o.timesText), pos = listOf(o.positionsText);
       if (!o.variables.length) errs.push("Output block " + (i + 1) + ": no variables chosen.");
@@ -401,6 +554,7 @@
         jobs: Math.max(1, Number($("#f-jobs").value) || 1),
         endTime: se && !se.error ? se.value : null, modelEndTime: se && !se.error ? modelEnd(se.calc) : null,
         factors: fs.map(function (f) { return { kind: f.kind, name: f.name, values: f.values || [] }; }),
+        design: dr && !dr.error ? { label: dr.label, info: dr.info, rows: dr.rows, meta: dr.meta } : null,
         outputs: outs, created: new Date().toISOString().slice(0, 10) }
     };
   }
