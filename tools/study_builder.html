@@ -2002,7 +2002,7 @@ if (typeof module !== "undefined" && module.exports) module.exports = StudyCore;
   function defaultOutput(comp, calc) {
     var states = comp.variables.slice(0, 4);
     return { variables: states, calculation: Number(calc.number), compartment: comp.name, zone: comp.kind === "biofilm" ? 1 : 0,
-             timesText: String(endTime(calc)), positionsText: comp.kind === "biofilm" ? "0 0.25 0.5 0.75 1" : "0", coordinateMode: "r" };
+             timesText: String(endTime(calc)), timesAuto: true, positionsText: comp.kind === "biofilm" ? "0 0.25 0.5 0.75 1" : "0", coordinateMode: "r" };
   }
 
   // ---------------------------------------------------------------- render
@@ -2094,7 +2094,17 @@ if (typeof module !== "undefined" && module.exports) module.exports = StudyCore;
       etMsg.textContent = !e ? "as in the model (" + (act.length === 1 ? act[0].initialTime + " … " + modelEnd(act[0]) : act.length + " active calculations") + ")"
         : e.error ? e.error : "→ calculation " + e.calc.name + " runs from " + e.calc.initialTime + " to " + e.value + " for every run (output steps of " + e.calc.steps[e.calc.steps.length - 1].size + " continued); the model file is not changed";
     }
-    et.addEventListener("input", function () { state.endTimeText = et.value; etUpdate(); renderOutputsHints(); renderRun(); renderGenerate(); });
+    et.addEventListener("input", function () {
+      state.endTimeText = et.value; etUpdate();
+      // Output blocks whose time was not edited follow the end time (default: values at the end).
+      var changed = false;
+      state.outputs.forEach(function (o) {
+        var c = state.model.calculations.filter(function (x) { return Number(x.number) === o.calculation; })[0];
+        if (o.timesAuto && c) { o.timesText = String(endTime(c)); changed = true; }
+      });
+      if (changed) renderOutputs(); else renderOutputsHints();
+      renderRun(); renderGenerate();
+    });
     p.appendChild(el("div", { cls: "valued" }, [el("label", null, ["End time of the simulation ", et]), etMsg]));
     etUpdate();
     var films = m.compartments.filter(function (c) { return c.kind === "biofilm"; });
@@ -2186,7 +2196,7 @@ if (typeof module !== "undefined" && module.exports) module.exports = StudyCore;
     var row = el("div", { cls: "toolbar" });
     function field(label, key, w) {
       var i = el("input", { type: "text", value: o[key] }); i.style.width = w;
-      i.addEventListener("input", function () { o[key] = i.value; renderGenerate(); });
+      i.addEventListener("input", function () { o[key] = i.value; if (key === "timesText") o.timesAuto = false; renderGenerate(); });
       row.appendChild(el("label", null, [label + " ", i]));
     }
     var cc = m.calculations.filter(function (c) { return Number(c.number) === o.calculation; })[0];
