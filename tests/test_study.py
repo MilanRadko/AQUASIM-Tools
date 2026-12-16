@@ -98,6 +98,8 @@ coordinate_mode = "r"
 
     @unittest.skipIf(os.name == "nt", "stand-in program is a POSIX script")
     def test_run_collect_restart(self):
+        os.environ["FAKE_AQUASIM_SLEEP"] = "0.15"  # measurable run times for run_times.json
+        self.addCleanup(os.environ.pop, "FAKE_AQUASIM_SLEEP")
         study = load_study(self.write())
         self.assertEqual(len(study.runs), 6)
         lines = []
@@ -109,6 +111,9 @@ coordinate_mode = "r"
             self.assertAlmostEqual(float(r["value"]), float(r["grid_points[Biofilm]"]) + float(r["b_H"]))
         model = AquModel.read(study.result_dir / "runs" / "run0006" / "model.aqu")
         self.assertEqual((model.get_grid_points("Biofilm"), model.get_constant("b_H")), (50, 0.4))
+        times = json.loads((study.result_dir / "run_times.json").read_text())["profiles"][0]
+        self.assertEqual([m["grid_points"] for m in times["measurements"]], [10, 20, 50])
+        self.assertGreater(times["a"], 0)
         info = json.loads((study.result_dir / "study_info.json").read_text())
         self.assertEqual(info["runs"], 6)
         lines.clear()

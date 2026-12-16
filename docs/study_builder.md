@@ -29,7 +29,9 @@ python -m aquasim_interface.benchmark --aquasim "C:\Program Files\AQUASIM\aquasi
   --grid 10 20 50 100 --out benchmark.json
 ```
 
-For each model and number of grid points the active calculations are simulated once; the time per simulated time unit is fitted as `a · n^b`. Load `benchmark.json` in the study builder and choose the profile closest to your model. The estimate is the sum of `a · n^b · (simulated time span)` over all runs, distributed over the parallel runs (longest first). It ignores the effect of parameter values on the solver (stiff cases take longer).
+For each model and number of grid points the active calculations are simulated once; the time per simulated time unit is fitted as `a · n^b`. Load `benchmark.json` in the study builder (*Load run times*) and choose the profile closest to your model.
+
+Every finished study also writes `run_times.json` into its result folder: the median run time per number of grid points, fitted the same way (with only one grid size, run time is assumed proportional to the number of grid points). Load it to estimate the next study with the same model. These times were measured with runs in parallel, so they already include the slow-down from sharing the computer. The estimate is the sum of `a · n^b · (simulated time span)` over all runs, distributed over the parallel runs (longest first). It ignores the effect of parameter values on the solver (stiff cases take longer).
 
 ## Notes
 - Each run simulates the active calculations as stored in the model (end time and output steps).

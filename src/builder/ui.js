@@ -281,13 +281,13 @@
       p.appendChild(el("p", null, [el("b", { text: "Estimated duration: about " + S.duration(est.wall) }),
         " with " + est.jobs + " parallel run" + (est.jobs > 1 ? "s" : "") + " (sum of all runs " + S.duration(est.total) + "; longest run " + S.duration(Math.max.apply(null, est.perRun)) + "). Profile: " + state.profile.label + "."]));
     } else {
-      p.appendChild(el("p", { cls: "muted", text: "No run-time estimate yet: load a benchmark file below (made with python -m aquasim_interface.benchmark on this computer)." }));
+      p.appendChild(el("p", { cls: "muted", text: "No run-time estimate yet: load run times below – benchmark.json (python -m aquasim_interface.benchmark) or run_times.json, which every finished study writes into its result folder." }));
     }
     p.appendChild(el("p", { cls: "hint", text: "Many runs with a fine discretisation (many grid points) can take very long – hours to days. The estimate scales measured run times by the number of grid points and the simulated time span; it ignores differences between parameter values (stiff cases are slower)." }));
     var prof = el("div", { cls: "toolbar" });
     var input = el("input", { type: "file", accept: ".json" });
     input.addEventListener("change", function () { if (input.files[0]) loadBenchmark(input.files[0]); input.value = ""; });
-    prof.appendChild(el("label", { cls: "filebtn" }, ["Load benchmark (.json) … ", input]));
+    prof.appendChild(el("label", { cls: "filebtn", title: "benchmark.json from python -m aquasim_interface.benchmark, or run_times.json from the result folder of a finished study" }, ["Load run times (.json) … ", input]));
     if (state.profiles.length) {
       var sel = el("select");
       state.profiles.forEach(function (pr, i) { var op = el("option", { value: i, text: pr.label + " (" + pr.model + ")" }); if (pr === state.profile) op.selected = true; sel.appendChild(op); });
@@ -305,8 +305,9 @@
         var profs = (data.profiles || []).filter(function (x) { return x.a > 0; }).map(function (x) {
           return { label: x.label, model: x.model, a: x.a, b: x.b || 0, computer: data.processor || data.platform || "" };
         });
-        if (!profs.length) throw new Error("no usable profile in the file");
-        state.profiles = profs; state.profile = profs[profs.length - 1];
+        if (!profs.length) throw new Error("this is not a run-time file. Load benchmark.json (python -m aquasim_interface.benchmark) or run_times.json from the result folder of a finished study.");
+        var keep = state.profiles.filter(function (p) { return !profs.some(function (q) { return q.label === p.label; }); });
+        state.profiles = keep.concat(profs); state.profile = profs[profs.length - 1];
         save({ profile: state.profile, profiles: state.profiles });
         showError(""); renderRun();
       } catch (e) { showError("Could not read " + file.name + ": " + e.message); }

@@ -262,6 +262,7 @@ class StudyRunner:
             for _ in as_completed(futures):
                 pass
         self.collect()
+        self.run_times(base)
         failed = [r["id"] for r in s.runs if self.status(r).get("status") == "failed"]
         self.out(f"Finished in {time.perf_counter() - started:.0f} s. Failed runs: {failed or 'none'}. "
                  f"Results: {s.result_dir / 'results.csv'}")
@@ -298,6 +299,44 @@ class StudyRunner:
                     tail = [x for x in log.read_text(errors="replace").splitlines() if x.strip()][-4:]
                     lines += ["AQUASIM log, last lines:"] + ["  " + x for x in tail]
                 self.out("      " + "\n      ".join(lines) + f"\n      (details: {d / 'status.json'})")
+
+    def run_times(self, base: AquModel) -> Path | None:
+        """Measured run times as a profile for the study builder's estimate
+        (same layout as benchmark.json): seconds per simulated time unit = a * n^b,
+        fitted to the median run time per number of grid points of finished runs."""
+        from statistics import median
+        from .benchmark import fit_power_law
+        span = sum(c.end_time - c.initial_time for c in base.calculations() if c.active)
+        films = base.biofilm_compartments()
+        if span <= 0:
+            return None
+        grid_keys = [f.key for f in self.study.factors if f.kind == "grid_points"]
+        by_n: dict[int, list[float]] = {}
+        for run in self.study.runs:
+            st = self.status(run)
+            if st.get("status") != "done" or not st.get("seconds"):
+                continue
+            n = max((int(run["values"][k]) for k in grid_keys), default=max((f.grid_points for f in films), default=0))
+            by_n.setdefault(n, []).append(float(st["seconds"]))
+        if not by_n:
+            return None
+        points = [(n, median(t) / span) for n, t in sorted(by_n.items())]
+        if films and len(points) >= 2:
+            a, b = fit_power_law(points)
+        elif films and points[-1][0] > 0:  # one grid size only: assume run time proportional to n
+            a, b = points[-1][1] / points[-1][0], 1.0
+        else:
+            a, b = points[-1][1], 0.0
+        profile = {"label": f"{self.study.name} (measured)", "model": self.study.model.name, "biofilm": bool(films),
+                   "time_span": span, "a": a, "b": b, "from_study": True,
+                   "measurements": [{"grid_points": n, "runs": len(by_n[n]), "median_seconds": median(by_n[n]),
+                                     "seconds_per_time_unit": p} for n, p in points]}
+        data = {"created": datetime.now(timezone.utc).isoformat(timespec="seconds"), "platform": platform.platform(),
+                "processor": platform.processor(), "logical_processors": os.cpu_count(),
+                "parallel_runs": self.jobs, "profiles": [profile]}
+        path = self.study.result_dir / "run_times.json"
+        path.write_text(json.dumps(data, indent=2), encoding="utf-8")
+        return path
 
     def collect(self) -> Path:
         """All results in one table (long format, one row per output value)."""
