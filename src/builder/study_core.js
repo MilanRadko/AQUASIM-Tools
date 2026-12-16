@@ -68,10 +68,10 @@ var StudyCore = (function () {
 
   // profile: {a, b} = seconds per simulated time unit = a * n^b (n grid points; b = 0 without biofilm)
   // Returns {perRun: [...], total, wall, jobs} in seconds; wall = longest-first assignment to jobs.
-  function estimate(factors, profile, span, defaultGrid, jobs) {
+  function estimate(factors, profile, span, defaultGrid, jobs, rows) {
     if (!profile || !(profile.a > 0) || !(span > 0)) return null;
     var gridIdx = factors.map(function (f, i) { return f.kind === "grid_points" ? i : -1; }).filter(function (i) { return i >= 0; });
-    var per = runs(factors).map(function (r) {
+    var per = (rows || runs(factors)).map(function (r) {
       var n = gridIdx.length ? Math.max.apply(null, gridIdx.map(function (i) { return r[i]; })) : defaultGrid;
       var factor = n ? Math.pow(n, profile.b || 0) : 1;
       return profile.a * factor * span;
@@ -102,13 +102,17 @@ var StudyCore = (function () {
     return "'" + s + "'";
   }
   function tomlNum(v) { return String(v); }
+  function tomlKey(k) { return /^[A-Za-z0-9_\-]+$/.test(k) ? k : "\"" + String(k).replace(/"/g, "") + "\""; }
+  function factorKey(f) { return f.kind === "grid_points" ? "grid_points[" + f.name + "]" : f.name; }
+  function tomlValue(v) { return typeof v === "number" ? tomlNum(v) : lit(v); }
   function safeName(s) { return /^[A-Za-z0-9_\-]+$/.test(s); }
 
   // study: {name, model, resultDir, aquasim, jobs, factors:[{kind,name,values}], outputs:[...], created}
   function toml(st) {
     if (!safeName(st.name)) throw new Error("Study name: letters, digits, _ and - only.");
     var L = ["# Study file for aquasim_interface.study (AQUASIM Tools)",
-      "# Created with the study builder" + (st.created ? " on " + st.created : "") + ". " + runCount(st.factors) + " runs (full factorial).",
+      "# Created with the study builder" + (st.created ? " on " + st.created : "") + ". " +
+        (st.design && st.design.rows ? st.design.rows.length + " runs (" + st.design.label + ")." : runCount(st.factors) + " runs (full factorial)."),
       "", "[study]",
       "name = " + lit(st.name),
       "model = " + lit(st.model),
@@ -116,9 +120,25 @@ var StudyCore = (function () {
       "aquasim = " + lit(st.aquasim),
       "jobs = " + (st.jobs | 0)];
     if (st.endTime != null) L.push("end_time = " + tomlNum(st.endTime) + "  # simulate the active calculation to this time (model: " + st.modelEndTime + ")");
+    if (st.design && st.design.rows) {
+      L.push("", "[design]");
+      Object.keys(st.design.info || {}).forEach(function (k) { L.push(k + " = " + tomlValue(st.design.info[k])); });
+    }
     st.factors.forEach(function (f) {
-      L.push("", "[[factor]]", "kind = " + lit(f.kind), "name = " + lit(f.name), "values = [" + f.values.map(tomlNum).join(", ") + "]");
+      var vals = f.values;
+      if (st.design && st.design.rows) {
+        var i = st.factors.indexOf(f), seen = {};
+        vals = st.design.rows.map(function (r) { return r[i]; }).filter(function (v) { if (seen[v]) return false; seen[v] = true; return true; }).sort(function (a, b) { return a - b; });
+      }
+      L.push("", "[[factor]]", "kind = " + lit(f.kind), "name = " + lit(f.name), "values = [" + vals.map(tomlNum).join(", ") + "]");
     });
+    if (st.design && st.design.rows) {
+      st.design.rows.forEach(function (r, n) {
+        L.push("", "[[run]]", "values = { " + st.factors.map(function (f, i) { return tomlKey(factorKey(f)) + " = " + tomlNum(r[i]); }).join(", ") + " }");
+        var meta = (st.design.meta || [])[n] || {};
+        Object.keys(meta).forEach(function (k) { L.push(k + " = " + tomlValue(meta[k])); });
+      });
+    }
     st.outputs.forEach(function (o) {
       L.push("", "[[output]]",
         "variables = [" + o.variables.map(lit).join(", ") + "]",

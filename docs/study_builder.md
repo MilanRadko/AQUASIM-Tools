@@ -11,9 +11,28 @@
 6. **Files, programs and processors**: paths are pasted (a browser cannot read them from a folder dialog) and remembered in the browser. *Parallel runs*: the page proposes the number of logical processors minus one, so one stays free for other work.
 7. **Script and command**: save the study file (`.toml`) and the script (`.py`) into the script folder and run the PowerShell command.
 
+## Designs (reduced experiment plans)
+Choose the design at the top of *What to vary*. For every design except the full factorial, each ticked constant gets a **low** and a **high** value (tick **log** for quantities spanning orders of magnitude; the levels are then spread evenly on the log scale). Grid points are not part of a design: every design point is run with each grid setting.
+
+| Design | Runs (k constants) | Use |
+|---|---|---|
+| Full factorial | product of the numbers of values | few factors, every combination |
+| One at a time | 1 + 2k | first look: each factor low and high, others at the model value; local effects only |
+| Two-level fractional factorial 2^(k−p) | 2^(k−p) (k = 3…11) | effects and interactions with fewer runs; the page shows generators and resolution (III: main effects aliased with two-factor interactions; IV: main effects clear; V: two-factor interactions clear) |
+| Plackett–Burman | 8, 12, 16, 20, 24 or 32 | screening many factors (main effects only) |
+| Box–Behnken | 13 / 25 / 41 (k = 3/4/5) | quadratic response surface, three levels, no extreme corners |
+| Central composite, face-centred | 2^k (or a resolution V+ fraction for k ≥ 6) + 2k + 1 | quadratic response surface, k = 2…8 |
+| Latin hypercube | chosen (rule of thumb 10k) | space-filling exploration, e.g. for a surrogate model; seeded, reproducible |
+| Morris | r (k + 1), r trajectories (typically 10–20) | global sensitivity screening: elementary effects give μ* (influence) and σ (non-linearity / interaction) |
+
+Simulations are deterministic, so centre points are run once. The resolution of fractional designs is computed from the generators (Montgomery, *Design and Analysis of Experiments*); Plackett–Burman designs (Plackett & Burman 1946) are checked for orthogonality in the tests.
+
+The study file then lists every run in `[[run]]` tables (factor values and, for Morris, trajectory and step; for one at a time, which factor changed). `design.csv` in the result folder repeats this table next to `results.csv`. Evaluating the designs (effects, response surfaces, Morris μ* and σ) is not automated yet.
+
 ## What the run does
 `python -m aquasim_interface.study run study.toml` (called by the script):
 - checks the model: factors exist, values within the ranges, output variables and compartments exist;
+- runs every combination of the factor values, or the runs listed in `[[run]]` (reduced designs);
 - writes one folder per run under `<results>/<study>/runs/` with `model.aqu` (grid points and constants set), `run.par`, `outputs.def`, `results.res`, `aquasim.log`, `status.json`;
 - runs `aquasimb -r` for each run, several in parallel;
 - writes `results.csv` (one row per run and output value) and `study_info.json` (interface version from git, Python, computer, time);
@@ -21,7 +40,7 @@
 - refuses output times outside the calculation before starting (they always give `NA`);
 - skips finished and partial runs when started again; `--retry` repeats failed runs.
 
-`python -m aquasim_interface.study list study.toml` lists the runs without starting AQUASIM.
+`python -m aquasim_interface.study list study.toml` lists the runs without starting AQUASIM. `design.csv` holds the design table of the study.
 
 ## Run-time estimate (benchmark)
 Run times depend on the computer and the model. Measure once per computer:
