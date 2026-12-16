@@ -281,6 +281,12 @@
     if (est) {
       p.appendChild(el("p", null, [el("b", { text: "Estimated duration: about " + S.duration(est.wall) }),
         " with " + est.jobs + " parallel run" + (est.jobs > 1 ? "s" : "") + " (sum of all runs " + S.duration(est.total) + "; longest run " + S.duration(Math.max.apply(null, est.perRun)) + "). Profile: " + state.profile.label + "."]));
+      p.appendChild(el("p", { cls: "muted small", text: "Profile: " + (state.profile.model || "") + (state.profile.computer ? "; measured on " + state.profile.computer : "") +
+        (state.profile.parallel ? ", " + state.profile.parallel + " runs in parallel" : "") + (state.profile.range && state.profile.range.length ? "; measured for " + state.profile.range.join(", ") + " grid points" : "") +
+        ". Your computer and model can be much faster or slower; a finished study writes run_times.json with your own times." }));
+      var gmax = Math.max.apply(null, fs.filter(function (f) { return f.kind === "grid_points"; }).map(function (f) { return Math.max.apply(null, f.values || [0]); }).concat([0]));
+      if (state.profile.range && state.profile.range.length && gmax > Math.max.apply(null, state.profile.range))
+        p.appendChild(el("p", { cls: "hint", text: "More grid points (" + gmax + ") than measured (up to " + Math.max.apply(null, state.profile.range) + "): the estimate is extrapolated and less reliable." }));
     } else {
       p.appendChild(el("p", { cls: "muted", text: "No run-time estimate yet: load run times below – benchmark.json (python -m aquasim_interface.benchmark) or run_times.json, which every finished study writes into its result folder." }));
     }
@@ -292,7 +298,7 @@
     if (state.profiles.length) {
       var sel = el("select");
       state.profiles.forEach(function (pr, i) { var op = el("option", { value: i, text: pr.label + " (" + pr.model + ")" }); if (pr === state.profile) op.selected = true; sel.appendChild(op); });
-      sel.addEventListener("change", function () { state.profile = state.profiles[Number(sel.value)]; save({ profile: state.profile, profiles: state.profiles }); renderRun(); });
+      sel.addEventListener("change", function () { state.profile = state.profiles[Number(sel.value)]; save({ profile: state.profile, profiles: state.profiles.filter(function (p) { return !p.builtin; }) }); renderRun(); });
       prof.appendChild(el("label", null, ["Profile closest to this model: ", sel]));
     }
     p.appendChild(prof);
@@ -308,8 +314,9 @@
         });
         if (!profs.length) throw new Error("this is not a run-time file. Load benchmark.json (python -m aquasim_interface.benchmark) or run_times.json from the result folder of a finished study.");
         var keep = state.profiles.filter(function (p) { return !profs.some(function (q) { return q.label === p.label; }); });
+        profs.forEach(function (p) { p.range = (JSON.parse(r.result).profiles.filter(function (x) { return x.label === p.label; })[0].measurements || []).map(function (m) { return m.grid_points; }).filter(Boolean); });
         state.profiles = keep.concat(profs); state.profile = profs[profs.length - 1];
-        save({ profile: state.profile, profiles: state.profiles });
+        save({ profile: state.profile, profiles: state.profiles.filter(function (p) { return !p.builtin; }) });
         showError(""); renderRun();
       } catch (e) { showError("Could not read " + file.name + ": " + e.message); }
     };
@@ -412,7 +419,11 @@
     $("#jobs-hint").textContent = "This computer reports " + (navigator.hardwareConcurrency || "?") + " logical processors. Recommended: " + rec +
       " (number of logical processors minus one, so one stays free for other work). Each AQUASIM run uses one processor; with many grid points memory can become the limit first.";
     $("#f-jobs").addEventListener("input", function () { save({ jobs: Number($("#f-jobs").value) || rec }); renderRun(); renderGenerate(); });
-    if (s.profiles) { state.profiles = s.profiles; state.profile = s.profile && s.profiles.filter(function (p) { return p.label === s.profile.label; })[0] || s.profiles[0]; }
+    var builtin = [];
+    try { builtin = JSON.parse(document.getElementById("profiles-builtin").textContent); } catch (e) { builtin = []; }
+    var own = (s.profiles || []).filter(function (p) { return !p.builtin; });
+    state.profiles = builtin.concat(own);
+    state.profile = (s.profile && state.profiles.filter(function (p) { return p.label === s.profile.label; })[0]) || own[own.length - 1] || builtin[0] || null;
     ["#file-input", "#file-input-2"].forEach(function (id) {
       var inp = $(id); inp.addEventListener("change", function () { if (inp.files[0]) readFile(inp.files[0]); inp.value = ""; });
     });

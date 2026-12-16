@@ -72,6 +72,15 @@ class Built(unittest.TestCase):
         done = subprocess.run([sys.executable, str(ROOT / "scripts" / "build_html.py"), "--check"], capture_output=True, text=True)
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
 
+    def test_run_time_profile_built_in(self):
+        html = (ROOT / "tools" / "study_builder.html").read_text(encoding="utf-8")
+        block = html.split('id="profiles-builtin">')[1].split("</script>")[0]
+        profiles = json.loads(block.replace("<\\/", "</"))
+        self.assertEqual(len(profiles), 1)
+        p = profiles[0]
+        self.assertAlmostEqual(p["a"] * 100 ** p["b"] * 2000, 480, delta=10)  # measured median 460 s at 100 grid points
+        self.assertEqual(p["range"], [7, 10, 20, 50, 100])
+
     def test_only_published_references_built_in(self):
         html = (ROOT / "tools" / "model_viewer.html").read_text(encoding="utf-8")
         block = html.split('id="ref-builtin">')[1].split("</script>")[0]

@@ -6,7 +6,8 @@
 
 Sources: src/viewer/{shell.html,core.js,ui.js}, src/builder/{shell.html,study_core.js,ui.js}
 (the builder uses the viewer's core) and the published reference values in
-data/references/*.csv (long format; every row must have status "approved").
+data/references/*.csv (long format; every row must have status "approved"),
+for the builder the measured run times in data/run_times/*.json.
 """
 from __future__ import annotations
 
@@ -51,8 +52,24 @@ def viewer() -> str:
     return html.replace(empty, f'<script type="application/json" id="ref-builtin">{block}</script>')
 
 
+def run_time_profiles() -> list:
+    """Built-in run-time profiles for the study builder (data/run_times/*.json)."""
+    out = []
+    for path in sorted((ROOT / "data" / "run_times").glob("*.json")):
+        data = json.loads(path.read_text(encoding="utf-8"))
+        for p in data["profiles"]:
+            out.append({"label": p["label"], "model": p["model"], "a": p["a"], "b": p.get("b", 0),
+                        "computer": data.get("processor", ""), "parallel": data.get("parallel_runs"),
+                        "range": [m["grid_points"] for m in p.get("measurements", []) if m.get("grid_points")],
+                        "builtin": True})
+    return out
+
+
 def builder() -> str:
     html = (ROOT / "src" / "builder" / "shell.html").read_text(encoding="utf-8")
+    profiles = json.dumps(run_time_profiles(), ensure_ascii=False).replace("</", "<\\/")
+    html = html.replace('<script type="application/json" id="profiles-builtin">[]</script>',
+                        f'<script type="application/json" id="profiles-builtin">{profiles}</script>')
     html = html.replace("/*CORE*/", (ROOT / "src" / "viewer" / "core.js").read_text(encoding="utf-8"))
     html = html.replace("/*STUDY*/", (ROOT / "src" / "builder" / "study_core.js").read_text(encoding="utf-8"))
     return html.replace("/*UI*/", (ROOT / "src" / "builder" / "ui.js").read_text(encoding="utf-8"))
