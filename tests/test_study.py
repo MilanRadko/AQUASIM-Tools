@@ -147,7 +147,10 @@ coordinate_mode = "r"
         sf = study.result_dir / "runs" / "run0002" / "status.json"
         st = json.loads(sf.read_text()); st["status"] = "failed"; sf.write_text(json.dumps(st))
         lines = []
-        StudyRunner(load_study(self.write()), out=lines.append).execute()
+        # the old study file asks for a time outside the calculation: no new run is needed, so no refusal
+        p = self.write()
+        p.write_text(p.read_text().replace("times = [50, 100]", "times = [50, 3500]"))
+        StudyRunner(load_study(p), out=lines.append).execute()
         self.assertTrue(any("marked as partial" in x for x in lines))
         self.assertEqual(json.loads(sf.read_text())["status"], "partial")
 

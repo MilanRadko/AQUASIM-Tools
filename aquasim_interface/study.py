@@ -247,24 +247,30 @@ class StudyRunner:
 
     def execute(self) -> int:
         s = self.study
-        if s.aquasim is None or not s.aquasim.is_file():
-            raise FileNotFoundError(f"AQUASIM batch program not found: {s.aquasim}. Set 'aquasim' in [study] or AQUASIM_EXE.")
-        base = check_model(s)
-        s.result_dir.mkdir(parents=True, exist_ok=True)
-        info = {"study": s.name, "model": str(s.model), "runs": len(s.runs), "parallel_runs": self.jobs,
-                "interface_version": _interface_version(), "python": sys.version.split()[0],
-                "platform": platform.platform(), "logical_processors": os.cpu_count(),
-                "started": datetime.now(timezone.utc).isoformat(timespec="seconds")}
-        (s.result_dir / "study_info.json").write_text(json.dumps(info, indent=2), encoding="utf-8")
-        if s.source:
-            (s.result_dir / "study.toml").write_text(s.source.read_text(encoding="utf-8"), encoding="utf-8")
-        self.reclassify()
+        # Runs recorded as failed by an earlier version but holding results: partial, no new run.
+        if s.result_dir.is_dir():
+            self.reclassify()
         todo = []
         for run in s.runs:
             st = self.status(run).get("status")
             if st in ("done", "partial") or (st == "failed" and not self.retry):
                 continue
             todo.append(run)
+        if todo:  # checks are needed only before AQUASIM runs
+            if s.aquasim is None or not s.aquasim.is_file():
+                raise FileNotFoundError(f"AQUASIM batch program not found: {s.aquasim}. Set 'aquasim' in [study] or AQUASIM_EXE.")
+            base = check_model(s)
+            s.result_dir.mkdir(parents=True, exist_ok=True)
+            info = {"study": s.name, "model": str(s.model), "runs": len(s.runs), "parallel_runs": self.jobs,
+                    "interface_version": _interface_version(), "python": sys.version.split()[0],
+                    "platform": platform.platform(), "logical_processors": os.cpu_count(),
+                    "started": datetime.now(timezone.utc).isoformat(timespec="seconds")}
+            (s.result_dir / "study_info.json").write_text(json.dumps(info, indent=2), encoding="utf-8")
+            if s.source:
+                (s.result_dir / "study.toml").write_text(s.source.read_text(encoding="utf-8"), encoding="utf-8")
+        else:
+            base = AquModel.read(s.model)
+            s.result_dir.mkdir(parents=True, exist_ok=True)
         skipped = len(s.runs) - len(todo)
         self.out(f"{s.name}: {len(s.runs)} runs, {skipped} already finished or failed (use --retry to repeat failed), "
                  f"{len(todo)} to do, {self.jobs} in parallel.")
