@@ -142,6 +142,33 @@ coordinate_mode = "r"
             check_model(load_study(p))
 
 
+class Paths(unittest.TestCase):
+    def test_quotes_from_copy_as_path_removed(self):
+        from aquasim_interface.study import clean_path
+        self.assertEqual(clean_path(' "C:\\Users\\me\\model.aqu" '), "C:\\Users\\me\\model.aqu")
+        self.assertEqual(clean_path("'C:\\a b\\x.aqu'"), "C:\\a b\\x.aqu")
+        self.assertEqual(clean_path("C:\\plain"), "C:\\plain")
+
+    def test_quoted_model_path_in_study_file(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            model = (MODELS / "biofilm_simple.aqu").as_posix()
+            p = Path(tmp) / "s.toml"
+            p.write_text(f'''[study]
+name = "q"
+model = '"{model}"'
+result_dir = "r"
+[[output]]
+variables = ["S"]
+calculation = 0
+compartment = "Biofilm"
+zone = 1
+times = [100]
+positions = [0]
+coordinate_mode = "r"
+''', encoding="utf-8")
+            self.assertEqual(load_study(p).model, Path(model))
+
+
 class Benchmark(unittest.TestCase):
     def test_power_law(self):
         a, b = fit_power_law([(n, 0.002 * n ** 1.5) for n in (10, 20, 50, 100)])
