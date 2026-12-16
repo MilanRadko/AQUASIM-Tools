@@ -143,6 +143,13 @@ coordinate_mode = "r"
             values = [r["value"] for r in csv.DictReader(fh, delimiter=";")]
         self.assertEqual((values.count("NA"), len(values)), (24, 48))
         self.assertTrue((study.result_dir / "run_times.json").is_file())
+        # a status file of an earlier version ("failed") is turned into "partial" without a new run
+        sf = study.result_dir / "runs" / "run0002" / "status.json"
+        st = json.loads(sf.read_text()); st["status"] = "failed"; sf.write_text(json.dumps(st))
+        lines = []
+        StudyRunner(load_study(self.write()), out=lines.append).execute()
+        self.assertTrue(any("marked as partial" in x for x in lines))
+        self.assertEqual(json.loads(sf.read_text())["status"], "partial")
 
     def test_output_time_after_end_refused(self):
         from aquasim_interface.study import check_model

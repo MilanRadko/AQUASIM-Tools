@@ -217,7 +217,7 @@ def _interface_version() -> str:
     return "unknown (not a git checkout)"
 
 
-def _missing_reason(err: Exception) -> str:
+def _missing_reason(err: Exception | None) -> str:
     return ("AQUASIM could not calculate some requested values (NA in results.res). Common cause: a requested time "
             "outside the calculation (check times against the end time of the calculation).")
 
@@ -258,6 +258,7 @@ class StudyRunner:
         (s.result_dir / "study_info.json").write_text(json.dumps(info, indent=2), encoding="utf-8")
         if s.source:
             (s.result_dir / "study.toml").write_text(s.source.read_text(encoding="utf-8"), encoding="utf-8")
+        self.reclassify()
         todo = []
         for run in s.runs:
             st = self.status(run).get("status")
@@ -279,6 +280,30 @@ class StudyRunner:
         self.out(f"Finished in {time.perf_counter() - started:.0f} s. Failed runs: {failed or 'none'}. "
                  f"Runs with missing values (NA): {partial or 'none'}. Results: {s.result_dir / 'results.csv'}")
         return 1 if failed else 0
+
+    def reclassify(self) -> int:
+        """Runs recorded as failed by an earlier version although the simulation ran and only
+        some values are NA: mark them as partial (no new AQUASIM run needed)."""
+        n = 0
+        for run in self.study.runs:
+            d = self.run_dir(run)
+            st = self.status(run)
+            log = d / "aquasim.log"
+            if st.get("status") != "failed" or not (d / "results.res").is_file() or not log.is_file():
+                continue
+            if "only partially successful" not in log.read_text(errors="replace"):
+                continue
+            try:
+                records = read_results(d / "run.par", d / "outputs.def", d / "results.res", allow_missing=True)
+            except (ValueError, OSError):
+                continue
+            st.update(status="partial", missing_values=sum(r["value"] is None for r in records),
+                      error=_missing_reason(None))
+            (d / "status.json").write_text(json.dumps(st, indent=2), encoding="utf-8")
+            n += 1
+        if n:
+            self.out(f"{n} runs recorded as failed have results with NA values: marked as partial (not run again).")
+        return n
 
     def one(self, base: AquModel, run: dict, total: int) -> None:
         d = self.run_dir(run)
