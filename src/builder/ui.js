@@ -584,6 +584,8 @@
     block("Study file", st.name + ".toml", files.toml, "text/plain");
     block("Python script", st.name + ".py", files.py, "text/x-python");
     block("PowerShell command", null, files.ps, "");
+    block("Evaluation after the study (PowerShell)", null, S.evaluateCommand(st), "");
+    p.appendChild(el("p", { cls: "muted", text: "The evaluation writes effects.csv (or morris.csv), grid.csv and report.html into the subfolder evaluation of the result folder." }));
     p.appendChild(el("p", { cls: "muted", text: "Results: " + S.joinWin(st.resultDir, "results.csv") + " (one row per run and output value) and one folder per run with model, log and AQUASIM files. Check what would run without starting AQUASIM: replace the script call by  & '" + st.python + "' -m aquasim_interface.study list '" + S.joinWin(st.scriptDir, st.name + ".toml") + "'  (run in the AQUASIM Tools folder)." }));
   }
 

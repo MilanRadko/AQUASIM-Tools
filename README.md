@@ -24,7 +24,7 @@ Both HTML tools are single files: download and open them in a browser. Nothing i
 3. Open `tools/study_builder.html`, drop your model, choose what to vary and record, fill in the paths, save the two files and run the PowerShell command.
 
 ## Status
-Study builder: constants, grid points and simulated time; full factorial or reduced designs (one at a time, fractional factorial, Plackett–Burman, Box–Behnken, central composite, Latin hypercube, Morris). Planned: evaluation of designs (effects, Morris μ*/σ), further model inputs. See [CHANGELOG.md](CHANGELOG.md).
+Study builder: constants, grid points and simulated time; full factorial or reduced designs (one at a time, fractional factorial, Plackett–Burman, Box–Behnken, central composite, Latin hypercube, Morris). Evaluation of studies: effects and response surfaces, Morris μ*/σ, grid convergence (`python -m aquasim_interface.evaluate`). Planned: further model inputs. See [CHANGELOG.md](CHANGELOG.md).
 
 Not an official AQUASIM product. Results depend on the model and its numerical settings; check grid convergence and mass balances for your own application.
 

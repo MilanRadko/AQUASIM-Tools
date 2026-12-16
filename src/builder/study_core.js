@@ -177,7 +177,13 @@ var StudyCore = (function () {
       "",
       "if __name__ == \"__main__\":",
       "    study = load_study(Path(__file__).with_name(\"" + st.name + ".toml\"))",
-      "    sys.exit(StudyRunner(study, retry=\"--retry\" in sys.argv).execute())",
+      "    code = StudyRunner(study, retry=\"--retry\" in sys.argv).execute()",
+      "    try:  # effects of the varied constants -> <result folder>/evaluation/report.html",
+      "        from aquasim_interface.evaluate import main as evaluate",
+      "        evaluate([str(study.result_dir)])",
+      "    except Exception as err:  # noqa: BLE001 - the runs are finished; evaluation can be repeated",
+      "        print(f\"Evaluation not possible: {err}\")",
+      "    sys.exit(code)",
       ""].join("\n");
   }
 
@@ -193,7 +199,13 @@ var StudyCore = (function () {
     return "& " + psQuote(st.python || "python") + " " + psQuote(joinWin(st.scriptDir, st.name + ".py"));
   }
 
-  return { MIN_GRID: MIN_GRID, values: values, runCount: runCount, runs: runs, estimate: estimate, duration: duration,
+  // Command for the evaluation after the study (run in any folder: -m needs the tools folder on the path).
+  function evaluateCommand(st) {
+    return "& " + psQuote(st.python || "python") + " -c " + psQuote("import sys; sys.path.insert(0, r'" + st.interfaceDir + "'); from aquasim_interface.evaluate import main; sys.exit(main())") +
+      " " + psQuote(st.resultDir);
+  }
+
+  return { evaluateCommand: evaluateCommand, MIN_GRID: MIN_GRID, values: values, runCount: runCount, runs: runs, estimate: estimate, duration: duration,
            toml: toml, script: script, powershell: powershell, joinWin: joinWin };
 })();
 if (typeof module !== "undefined" && module.exports) module.exports = StudyCore;

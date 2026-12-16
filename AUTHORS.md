@@ -11,7 +11,7 @@ Large parts of the code, tests and documentation were written with AI assistants
 | Tool | Model / version (as recorded) | Contribution |
 |---|---|---|
 | OpenAI ChatGPT | GPT-6 | First version of the Python interface (October 2026): `parameters.py`, `definitions.py`, `results.py`, `runner.py` |
-| Anthropic Claude (claude.ai, with code execution; Claude Agent SDK) | Claude Opus 5.5 (`claude-opus-5-5`) | `aqu_file.py`, `batch.py`, `listing.py`, `aqu_tree.py`, `study.py`, `benchmark.py`, model viewer, study builder, tests and documentation (December 2026) |
+| Anthropic Claude (claude.ai, with code execution; Claude Agent SDK) | Claude Opus 5.5 (`claude-opus-5-5`) | `batch.py`, `listing.py`, `aqu_tree.py`, `study.py`, `benchmark.py`, `evaluate.py`, model viewer, study builder, tests and documentation (December 2026) |
 
 Contributions from further tools (for example OpenAI Codex or Claude Code) are added here, with tool and model, when they are made.
 
