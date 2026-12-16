@@ -212,6 +212,45 @@ class AquModel:
             out.append(Calculation(f[1], int(f[3]), float(f[4]), steps, f[7] == "TRUE"))
         return out
 
+    def set_end_time(self, number: int, end_time: float) -> list[tuple[float, int]]:
+        """Change the end time of calculation ``number`` by changing its output steps:
+        the steps are kept up to the new end; a longer calculation continues with the
+        size of the last step; a remainder smaller than one step becomes a last step
+        of its own. Returns the new steps."""
+        for f in self._objects("CALCSYS", "CALC"):
+            if int(f[3]) != int(number):
+                continue
+            t0 = float(f[4])
+            if not end_time > t0:
+                raise ValueError(f"End time {end_time} must be after the initial time {t0:g}.")
+            raw = f[6] if isinstance(f[6], list) else []
+            steps = [(float(raw[i]), int(raw[i + 1])) for i in range(0, len(raw) - 1, 2)]
+            if not steps:
+                raise ValueError(f"Calculation {number} has no output steps.")
+            new, t = [], t0
+            for size, n in steps:
+                k = min(n, int(math.floor((end_time - t) / size + 1e-9)))
+                if k > 0:
+                    new.append((size, k))
+                    t += k * size
+                if k < n:
+                    break
+            size = steps[-1][0]
+            if end_time - t > 1e-9 * max(1.0, abs(end_time)):
+                k = int(math.floor((end_time - t) / size + 1e-9))
+                if k > 0:
+                    if new and new[-1][0] == size:
+                        new[-1] = (size, new[-1][1] + k)
+                    else:
+                        new.append((size, k))
+                    t += k * size
+                rest = end_time - t
+                if rest > 1e-9 * max(1.0, abs(end_time)):
+                    new.append((rest, 1))
+            f[6] = [x for size, n in new for x in (aquasim_number(size), str(n))]
+            return new
+        raise KeyError(f"No calculation with number {number} in the model.")
+
     # ------------------------------------------------------- variable names
 
     def variable_names(self) -> list[str]:

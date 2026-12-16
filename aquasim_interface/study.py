@@ -19,6 +19,7 @@ Study file::
     result_dir = "C:/results/grid_and_decay"
     aquasim = "C:/Program Files/AQUASIM/aquasimb.exe"   # or environment variable AQUASIM_EXE
     jobs = 3
+    end_time = 3000               # optional: simulate the active calculation to this time
 
     [[factor]]
     kind = "grid_points"          # number of grid points of a biofilm compartment
@@ -86,6 +87,7 @@ class Study:
     jobs: int
     factors: list[Factor]
     outputs: list[dict]
+    end_time: float | None = None
     source: Path | None = None
     runs: list[dict] = field(default_factory=list)
 
@@ -138,6 +140,7 @@ def load_study(path: str | Path) -> Study:
         result_dir=_path(head["result_dir"], base),
         aquasim=_path(head.get("aquasim") or os.environ.get("AQUASIM_EXE"), base),
         jobs=int(head.get("jobs", 1)),
+        end_time=float(head["end_time"]) if head.get("end_time") is not None else None,
         factors=factors,
         outputs=outputs,
         source=path,
@@ -156,8 +159,9 @@ def expand(factors: list[Factor]) -> list[dict]:
 
 
 def check_model(study: Study) -> AquModel:
-    """Check that every factor exists in the model and values lie in range."""
-    model = AquModel.read(study.model)
+    """Check that every factor exists in the model and values lie in range.
+    Returns the model with the study's end time applied."""
+    model = base_model(study)
     constants = {c.name: c for c in model.constants()}
     films = {c.name for c in model.biofilm_compartments()}
     for f in study.factors:
@@ -184,6 +188,17 @@ def check_model(study: Study) -> AquModel:
             if outside:
                 raise ValueError(f"Output times {outside} lie outside calculation {calc[0].number} "
                                  f"({calc[0].initial_time:g} to {calc[0].end_time:g}); AQUASIM would return NA.")
+    return model
+
+
+def base_model(study: Study) -> AquModel:
+    """The model as read, with the study's end time applied to the active calculation."""
+    model = AquModel.read(study.model)
+    if study.end_time is not None:
+        active = [c for c in model.calculations() if c.active]
+        if len(active) != 1:
+            raise ValueError(f"end_time needs exactly one active calculation in the model (found {len(active)}).")
+        model.set_end_time(active[0].number, study.end_time)
     return model
 
 
@@ -269,7 +284,7 @@ class StudyRunner:
             if s.source:
                 (s.result_dir / "study.toml").write_text(s.source.read_text(encoding="utf-8"), encoding="utf-8")
         else:
-            base = AquModel.read(s.model)
+            base = base_model(s)
             s.result_dir.mkdir(parents=True, exist_ok=True)
         skipped = len(s.runs) - len(todo)
         self.out(f"{s.name}: {len(s.runs)} runs, {skipped} already finished or failed (use --retry to repeat failed), "

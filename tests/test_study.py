@@ -49,6 +49,15 @@ class AquTree(unittest.TestCase):
         self.assertEqual([aquasim_number(x) for x in ["3.0", "0.00002", "1e6", "0.1", "-1e-6", "1e15"]],
                          ["3", "2e-005", "1000000", "0.1", "-1e-006", "1e+015"])
 
+    def test_end_time(self):
+        m = AquModel.read(MODELS / "biofilm_simple.aqu")
+        self.assertEqual(m.set_end_time(0, 150), [(1.0, 150)])
+        self.assertEqual(AquModel(m.text()).calculations()[0].end_time, 150)
+        m = AquModel.read(MODELS / "biofilm_simple.aqu")
+        self.assertEqual(m.set_end_time(0, 60.5), [(1.0, 60), (0.5, 1)])
+        with self.assertRaises(ValueError):
+            m.set_end_time(0, 0)
+
     def test_calculation(self):
         c = AquModel.read(MODELS / "biofilm_simple.aqu").calculations()[0]
         self.assertEqual((c.name, c.number, c.end_time, c.active), ("calc", 0, 100.0, True))
@@ -153,6 +162,16 @@ coordinate_mode = "r"
         StudyRunner(load_study(p), out=lines.append).execute()
         self.assertTrue(any("marked as partial" in x for x in lines))
         self.assertEqual(json.loads(sf.read_text())["status"], "partial")
+
+    @unittest.skipIf(os.name == "nt", "stand-in program is a POSIX script")
+    def test_study_end_time(self):
+        p = self.write()
+        p.write_text(p.read_text().replace("jobs = 2", "jobs = 2\nend_time = 300").replace("times = [50, 100]", "times = [50, 300]"))
+        study = load_study(p)
+        self.assertEqual(StudyRunner(study, out=lambda s: None).execute(), 0)
+        model = AquModel.read(study.result_dir / "runs" / "run0003" / "model.aqu")
+        self.assertEqual(model.calculations()[0].end_time, 300)
+        self.assertEqual(AquModel.read(MODELS / "biofilm_simple.aqu").calculations()[0].end_time, 100)  # model file unchanged
 
     def test_output_time_after_end_refused(self):
         from aquasim_interface.study import check_model
