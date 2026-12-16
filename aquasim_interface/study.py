@@ -356,7 +356,8 @@ class StudyRunner:
         failed = [r["id"] for r in s.runs if self.status(r).get("status") == "failed"]
         partial = [r["id"] for r in s.runs if self.status(r).get("status") == "partial"]
         self.out(f"Finished in {time.perf_counter() - started:.0f} s. Failed runs: {failed or 'none'}. "
-                 f"Runs with missing values (NA): {partial or 'none'}. Results: {s.result_dir / 'results.csv'}")
+                 f"Runs with missing values (NA): {partial or 'none'}. Results: {s.result_dir / 'results.csv'}\n"
+                 f"Evaluate: python -m aquasim_interface.evaluate \"{s.result_dir}\" (in the AQUASIM Tools folder)")
         return 1 if failed else 0
 
     def reclassify(self) -> int:

@@ -27,7 +27,16 @@ Choose the design at the top of *What to vary*. For every design except the full
 
 Simulations are deterministic, so centre points are run once. The resolution of fractional designs is computed from the generators (Montgomery, *Design and Analysis of Experiments*); Plackett–Burman designs (Plackett & Burman 1946) are checked for orthogonality in the tests.
 
-The study file then lists every run in `[[run]]` tables (factor values and, for Morris, trajectory and step; for one at a time, which factor changed). `design.csv` in the result folder repeats this table next to `results.csv`. Evaluating the designs (effects, response surfaces, Morris μ* and σ) is not automated yet.
+The study file then lists every run in `[[run]]` tables (factor values and, for Morris, trajectory and step; for one at a time, which factor changed). `design.csv` in the result folder repeats this table next to `results.csv`. ## Evaluation
+The generated script evaluates the study when the runs are finished; to repeat it, use the evaluation command shown by the study builder or
+`python -m aquasim_interface.evaluate <result folder>` in the AQUASIM Tools folder. It writes into `<result folder>/evaluation`:
+
+- `effects.csv` – per response (variable, place, time) and grid setting: model, R², and the ranked terms with coefficient b (coded units: −1 = lowest, +1 = highest value used; log scale for log factors) and, for main effects, the change from low to high (2·b);
+- `morris.csv` – for Morris designs: μ*, μ and σ of the elementary effects per factor;
+- `grid.csv` – if several grid settings were run: relative deviation of each response from the finest grid for the same constants;
+- `report.html` – overview of all responses, bar charts of the effects (Morris: μ*–σ diagram) and the tables.
+
+Models: main effects for Plackett–Burman and fractional factorials of resolution III/IV; main effects and two-factor interactions for two-level designs of resolution ≥ V; quadratic for Box–Behnken, central composite, Latin hypercube and full factorials with three or more levels. With too few runs the model is reduced. Simulations are deterministic, so there are no p-values; R² shows how much of the variation the model explains. One at a time: change from the model values to each low and high value. Morris: elementary effects along each trajectory (Morris 1991), μ* as in Campolongo et al. (2007).
 
 ## What the run does
 `python -m aquasim_interface.study run study.toml` (called by the script):
