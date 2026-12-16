@@ -1,0 +1,26 @@
+{
+  "created": "2026-12-16T19:02:26+00:00",
+  "source": "Benchmark study by the maintainer with AQUASIM 2.1g: 88 finished runs (grid points 7, 10, 20, 50, 100; three parameters varied), 7 runs in parallel. The model is not part of this repository.",
+  "platform": "Windows 11",
+  "processor": "Intel64 Family 6 Model 142 (notebook processor), 8 logical processors",
+  "logical_processors": 8,
+  "parallel_runs": 7,
+  "profiles": [
+    {
+      "label": "Built-in: nitrogen biofilm, 14 state variables",
+      "model": "nitrogen-removal biofilm model: unconfined biofilm reactor, 7 particulate and 7 dissolved state variables, 12 processes, 2000 d",
+      "biofilm": true,
+      "time_span": 2000.0,
+      "a": 6.772255720839389e-05,
+      "b": 1.7748076078685922,
+      "from_study": true,
+      "measurements": [
+        {"grid_points": 7, "runs": 16, "median_seconds": 4.3, "seconds_per_time_unit": 0.00215},
+        {"grid_points": 10, "runs": 18, "median_seconds": 7.55, "seconds_per_time_unit": 0.003775},
+        {"grid_points": 20, "runs": 18, "median_seconds": 29.75, "seconds_per_time_unit": 0.014875},
+        {"grid_points": 50, "runs": 18, "median_seconds": 144.35, "seconds_per_time_unit": 0.072175},
+        {"grid_points": 100, "runs": 18, "median_seconds": 460.5, "seconds_per_time_unit": 0.23025}
+      ]
+    }
+  ]
+}

@@ -33,6 +33,8 @@ python -m aquasim_interface.benchmark --aquasim "C:\Program Files\AQUASIM\aquasi
 
 For each model and number of grid points the active calculations are simulated once; the time per simulated time unit is fitted as `a · n^b`. Load `benchmark.json` in the study builder (*Load run times*) and choose the profile closest to your model.
 
+Built in is one measured profile (`data/run_times/`): a nitrogen-removal biofilm model with 14 state variables on a notebook with 8 logical processors, 7 runs in parallel, 7–100 grid points – run time per run about 4 s (7 grid points), 30 s (20), 2.4 min (50) and 7.7 min (100) for 2000 simulated days; fit `a · n^1.77`. Use it only as an order of magnitude.
+
 Every finished study also writes `run_times.json` into its result folder: the median run time per number of grid points, fitted the same way (with only one grid size, run time is assumed proportional to the number of grid points). Load it to estimate the next study with the same model. These times were measured with runs in parallel, so they already include the slow-down from sharing the computer. The estimate is the sum of `a · n^b · (simulated time span)` over all runs, distributed over the parallel runs (longest first). It ignores the effect of parameter values on the solver (stiff cases take longer).
 
 ## Notes
