@@ -20,6 +20,12 @@
     return e;
   }
   function clear(n) { while (n.firstChild) n.removeChild(n.firstChild); return n; }
+  // Paths copied with Explorer's "Copy as path" come in quotes; they are removed.
+  function cleanPath(s) {
+    s = String(s || "").trim();
+    while (s.length >= 2 && s[0] === s[s.length - 1] && (s[0] === '"' || s[0] === "'")) s = s.slice(1, -1).trim();
+    return s;
+  }
   function showError(msg) { var m = $("#message"); m.textContent = msg; m.hidden = !msg; }
 
   // ------------------------------------------------------------ settings memory
@@ -321,7 +327,7 @@
       return { variables: o.variables, calculation: o.calculation, compartment: o.compartment, zone: o.zone, times: times, positions: pos, coordinateMode: o.coordinateMode };
     });
     if (!outs.length) errs.push("Add at least one output block (section 3).");
-    var v = function (id) { return $(id).value.trim(); };
+    var v = function (id) { return cleanPath($(id).value); };
     var need = [["#f-name", "study name"], ["#f-model", "path of the model file"], ["#f-aquasim", "AQUASIM program"], ["#f-interface", "folder of AQUASIM Tools"],
                 ["#f-scripts", "folder for the script"], ["#f-results", "folder for the results"]];
     need.forEach(function (x) { if (!v(x[0])) errs.push("Fill in: " + x[1] + "."); });
@@ -386,10 +392,10 @@
     Object.keys(fields).forEach(function (id) {
       var inp = $(id);
       if (s[fields[id]]) inp.value = s[fields[id]];
-      inp.addEventListener("input", function () { var o = {}; o[fields[id]] = inp.value.trim(); save(o); renderGenerate(); });
+      inp.addEventListener("input", function () { var o = {}; o[fields[id]] = cleanPath(inp.value); save(o); renderGenerate(); });
     });
     $("#f-model").addEventListener("input", function () {
-      var v = $("#f-model").value.trim(), i = Math.max(v.lastIndexOf("\\"), v.lastIndexOf("/"));
+      var v = cleanPath($("#f-model").value), i = Math.max(v.lastIndexOf("\\"), v.lastIndexOf("/"));
       if (i > 0) save({ modelDir: v.slice(0, i) });
       renderGenerate();
     });
