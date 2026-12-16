@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+.venv/
+results/
+*.res
+*.log
+*.lis
+aquasim.ini
+*.exe
+.DS_Store
