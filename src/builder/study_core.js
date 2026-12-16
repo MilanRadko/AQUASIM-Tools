@@ -115,6 +115,7 @@ var StudyCore = (function () {
       "result_dir = " + lit(st.resultDir),
       "aquasim = " + lit(st.aquasim),
       "jobs = " + (st.jobs | 0)];
+    if (st.endTime != null) L.push("end_time = " + tomlNum(st.endTime) + "  # simulate the active calculation to this time (model: " + st.modelEndTime + ")");
     st.factors.forEach(function (f) {
       L.push("", "[[factor]]", "kind = " + lit(f.kind), "name = " + lit(f.name), "values = [" + f.values.map(tomlNum).join(", ") + "]");
     });

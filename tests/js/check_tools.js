@@ -34,6 +34,7 @@ const study = { name: "demo", model: "C:\\models\\m.aqu", resultDir: "C:\\result
   outputs: [{ variables: ["X_I", "S"], calculation: 0, compartment: "Biofilm", zone: 1, times: [100], positions: [0, 0.5, 1], coordinateMode: "r" }],
   created: "2026-12-16" };
 out.toml = S.toml(study);
+out.tomlEnd = S.toml(Object.assign({}, study, { endTime: 3000, modelEndTime: 2000 }));
 out.script = S.script(study);
 out.powershell = S.powershell(study);
 try { S.toml(Object.assign({}, study, { name: "bad name" })); out.badName = "accepted"; } catch (e) { out.badName = e.message; }

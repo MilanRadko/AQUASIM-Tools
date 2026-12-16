@@ -4,11 +4,12 @@
 
 ## Workflow
 1. Open `tools/study_builder.html` and drop the model (`.aqu`).
-2. **What to vary**: tick grid points of a biofilm compartment and/or constants. Values as a list (`10 20 50 100` or `10, 20, 50`; decimal point), as start, step and number, or logarithmically spaced. Values must lie within the range the model sets for the constant. Grid points: at least 7 (= 5 volumes); AQUASIM 2.1g does not read a biofilm compartment with fewer ("problem during reading loadfile", tested 2026-12-16). Every combination is run (full factorial).
-3. **What to record**: blocks of variables, compartment, zone, times and positions (relative 0…1 or absolute in m). In a biofilm compartment zone 1 is the biofilm matrix, zone 0 the bulk volume.
-4. **Number of runs and run time**: the page shows the number of runs and, once a benchmark file is loaded, the estimated duration for the chosen number of parallel runs.
-5. **Files, programs and processors**: paths are pasted (a browser cannot read them from a folder dialog) and remembered in the browser. *Parallel runs*: the page proposes the number of logical processors minus one, so one stays free for other work.
-6. **Script and command**: save the study file (`.toml`) and the script (`.py`) into the script folder and run the PowerShell command.
+2. **Simulated time** (optional): end time of the model's active calculation for all runs; the output steps continue with the last step size. The model file is not changed; the run-time estimate and the check of output times use the new end time.
+3. **What to vary**: tick grid points of a biofilm compartment and/or constants. Values as a list (`10 20 50 100` or `10, 20, 50`; decimal point), as start, step and number, or logarithmically spaced. Values must lie within the range the model sets for the constant. Grid points: at least 7 (= 5 volumes); AQUASIM 2.1g does not read a biofilm compartment with fewer ("problem during reading loadfile", tested 2026-12-16). Every combination is run (full factorial).
+4. **What to record**: blocks of variables, compartment, zone, times and positions (relative 0…1 or absolute in m). In a biofilm compartment zone 1 is the biofilm matrix, zone 0 the bulk volume.
+5. **Number of runs and run time**: the page shows the number of runs and, once a benchmark file is loaded, the estimated duration for the chosen number of parallel runs.
+6. **Files, programs and processors**: paths are pasted (a browser cannot read them from a folder dialog) and remembered in the browser. *Parallel runs*: the page proposes the number of logical processors minus one, so one stays free for other work.
+7. **Script and command**: save the study file (`.toml`) and the script (`.py`) into the script folder and run the PowerShell command.
 
 ## What the run does
 `python -m aquasim_interface.study run study.toml` (called by the script):
@@ -38,6 +39,6 @@ Built in is one measured profile (`data/run_times/`): a nitrogen-removal biofilm
 Every finished study also writes `run_times.json` into its result folder: the median run time per number of grid points, fitted the same way (with only one grid size, run time is assumed proportional to the number of grid points). Load it to estimate the next study with the same model. These times were measured with runs in parallel, so they already include the slow-down from sharing the computer. The estimate is the sum of `a · n^b · (simulated time span)` over all runs, distributed over the parallel runs (longest first). It ignores the effect of parameter values on the solver (stiff cases take longer).
 
 ## Notes
-- Each run simulates the active calculations as stored in the model (end time and output steps).
+- Each run simulates the active calculation as stored in the model, or up to the end time set in the study.
 - Check the grid first (vary only the grid points), then vary model parameters on a grid that is fine enough.
 - Without AQUASIM the tests use a stand-in program (`tests/fake_aquasim`) that writes files in AQUASIM's layout; it checks the orchestration, not AQUASIM.

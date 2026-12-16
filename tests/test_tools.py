@@ -53,6 +53,8 @@ class ToolLogic(unittest.TestCase):
         data = tomllib.loads(self.r["toml"])
         self.assertEqual(data["study"]["aquasim"], "C:\\Program Files\\AQUASIM\\aquasimb.exe")
         self.assertEqual([f["values"] for f in data["factor"]], [[10, 20, 50, 100], [0.2, 0.4, 0.6]])
+        self.assertNotIn("end_time", data["study"])
+        self.assertEqual(tomllib.loads(self.r["tomlEnd"])["study"]["end_time"], 3000)
         self.assertIn("INTERFACE = Path(r'C:\\tools\\aquasim-tools')", self.r["script"])
         compile(self.r["script"], "demo.py", "exec")
         self.assertEqual(self.r["powershell"], "& 'C:\\Program Files\\Python312\\python.exe' 'C:\\studies\\demo.py'")

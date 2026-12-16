@@ -1853,6 +1853,7 @@ var StudyCore = (function () {
       "result_dir = " + lit(st.resultDir),
       "aquasim = " + lit(st.aquasim),
       "jobs = " + (st.jobs | 0)];
+    if (st.endTime != null) L.push("end_time = " + tomlNum(st.endTime) + "  # simulate the active calculation to this time (model: " + st.modelEndTime + ")");
     st.factors.forEach(function (f) {
       L.push("", "[[factor]]", "kind = " + lit(f.kind), "name = " + lit(f.name), "values = [" + f.values.map(tomlNum).join(", ") + "]");
     });
@@ -1924,7 +1925,7 @@ if (typeof module !== "undefined" && module.exports) module.exports = StudyCore;
   "use strict";
   var C = AquCore, S = StudyCore;
   var STORE = "aquasim-study-builder-v1";
-  var state = { model: null, desc: null, fileName: "", factors: {}, outputs: [], profiles: [], profile: null };
+  var state = { model: null, desc: null, fileName: "", factors: {}, outputs: [], profiles: [], profile: null, endTimeText: "" };
 
   function $(sel) { return document.querySelector(sel); }
   function el(tag, attrs, children) {
@@ -1958,7 +1959,7 @@ if (typeof module !== "undefined" && module.exports) module.exports = StudyCore;
     var m = C.readModel(text);
     state.model = m; state.fileName = name;
     state.desc = C.describe(m, C.buildGraph(m));
-    state.factors = {}; state.outputs = [];
+    state.factors = {}; state.outputs = []; state.endTimeText = "";
     var film = m.compartments.filter(function (c) { return c.kind === "biofilm"; })[0];
     var calc = activeCalc();
     if (film && calc) state.outputs.push(defaultOutput(film, calc));
@@ -1977,12 +1978,26 @@ if (typeof module !== "undefined" && module.exports) module.exports = StudyCore;
     return cs[0] || state.model.calculations[0] || null;
   }
   function timeSpan() {
-    return state.model.calculations.filter(function (c) { return c.simActive === "TRUE"; }).reduce(function (s, c) {
-      return s + c.steps.reduce(function (t, st) { return t + Number(st.size) * Number(st.number); }, 0);
-    }, 0);
+    return activeCalcs().reduce(function (s, c) { return s + endTime(c) - Number(c.initialTime); }, 0);
+  }
+  function modelEnd(c) {
+    return Number(c.initialTime) + c.steps.reduce(function (t, st) { return t + Number(st.size) * Number(st.number); }, 0);
+  }
+  function activeCalcs() { return state.model.calculations.filter(function (c) { return c.simActive === "TRUE"; }); }
+  // End time set in the study (section 2), or null; {error} if not usable.
+  function studyEnd() {
+    var t = String(state.endTimeText || "").trim();
+    if (!t) return null;
+    var r = S.values({ mode: "list", text: t });
+    var act = activeCalcs();
+    if (r.error || r.values.length !== 1) return { error: "End time: one number with a decimal point." };
+    if (act.length !== 1) return { error: "End time: the model needs exactly one active calculation (found " + act.length + ")." };
+    if (!(r.values[0] > Number(act[0].initialTime))) return { error: "End time must be after the initial time " + act[0].initialTime + "." };
+    return { value: r.values[0], calc: act[0] };
   }
   function endTime(c) {
-    return Number(c.initialTime) + c.steps.reduce(function (t, st) { return t + Number(st.size) * Number(st.number); }, 0);
+    var e = studyEnd();
+    return e && !e.error && e.calc === c ? e.value : modelEnd(c);
   }
   function defaultOutput(comp, calc) {
     var states = comp.variables.slice(0, 4);
@@ -2068,6 +2083,20 @@ if (typeof module !== "undefined" && module.exports) module.exports = StudyCore;
     var p = clear($("#sec-factors")), m = state.model;
     p.appendChild(el("h2", { text: "2  What to vary" }));
     p.appendChild(el("p", { cls: "muted", text: "Tick the constants and grid points to vary. Every combination of the values is simulated (full factorial). Values must lie inside the range set for the constant in the model." }));
+    var act = activeCalcs();
+    p.appendChild(el("h3", { text: "Simulated time" }));
+    var et = el("input", { type: "text", value: state.endTimeText, placeholder: act.length === 1 ? String(modelEnd(act[0])) : "" });
+    et.style.width = "9em";
+    var etMsg = el("span", { cls: "vals" });
+    function etUpdate() {
+      var e = studyEnd();
+      etMsg.className = "vals" + (e && e.error ? " err" : "");
+      etMsg.textContent = !e ? "as in the model (" + (act.length === 1 ? act[0].initialTime + " … " + modelEnd(act[0]) : act.length + " active calculations") + ")"
+        : e.error ? e.error : "→ calculation " + e.calc.name + " runs from " + e.calc.initialTime + " to " + e.value + " for every run (output steps of " + e.calc.steps[e.calc.steps.length - 1].size + " continued); the model file is not changed";
+    }
+    et.addEventListener("input", function () { state.endTimeText = et.value; etUpdate(); renderOutputsHints(); renderRun(); renderGenerate(); });
+    p.appendChild(el("div", { cls: "valued" }, [el("label", null, ["End time of the simulation ", et]), etMsg]));
+    etUpdate();
     var films = m.compartments.filter(function (c) { return c.kind === "biofilm"; });
     if (films.length) {
       p.appendChild(el("h3", { text: "Grid points (discretisation)" }));
@@ -2161,7 +2190,8 @@ if (typeof module !== "undefined" && module.exports) module.exports = StudyCore;
       row.appendChild(el("label", null, [label + " ", i]));
     }
     var cc = m.calculations.filter(function (c) { return Number(c.number) === o.calculation; })[0];
-    field("Times" + (cc ? " (" + cc.initialTime + " … " + endTime(cc) + ")" : ""), "timesText", "16em");
+    field("Times", "timesText", "16em");
+    row.lastChild.insertBefore(el("span", { cls: "trange", "data-calc": String(o.calculation), text: cc ? "(" + cc.initialTime + " … " + endTime(cc) + ") " : "" }), row.lastChild.lastChild);
     field("Positions", "positionsText", "14em");
     var msel = el("select");
     [["r", "relative"], ["a", "absolute (m)"]].forEach(function (x) { var op = el("option", { value: x[0], text: x[1] }); if (o.coordinateMode === x[0]) op.selected = true; msel.appendChild(op); });
@@ -2171,6 +2201,12 @@ if (typeof module !== "undefined" && module.exports) module.exports = StudyCore;
     var n = o.variables.length * listOf(o.timesText).length * listOf(o.positionsText).length;
     box.appendChild(el("div", { cls: "muted small", text: n + " values per run." }));
     return box;
+  }
+  function renderOutputsHints() {
+    Array.prototype.forEach.call(document.querySelectorAll("#sec-outputs .trange"), function (s) {
+      var c = state.model.calculations.filter(function (x) { return String(x.number) === s.getAttribute("data-calc"); })[0];
+      if (c) s.textContent = "(" + c.initialTime + " … " + endTime(c) + ") ";
+    });
   }
   function listOf(text) {
     var r = S.values({ mode: "list", text: text }, false);
@@ -2260,6 +2296,8 @@ if (typeof module !== "undefined" && module.exports) module.exports = StudyCore;
       return { variables: o.variables, calculation: o.calculation, compartment: o.compartment, zone: o.zone, times: times, positions: pos, coordinateMode: o.coordinateMode };
     });
     if (!outs.length) errs.push("Add at least one output block (section 3).");
+    var se = studyEnd();
+    if (se && se.error) errs.push(se.error);
     var v = function (id) { return cleanPath($(id).value); };
     var need = [["#f-name", "study name"], ["#f-model", "path of the model file"], ["#f-aquasim", "AQUASIM program"], ["#f-interface", "folder of AQUASIM Tools"],
                 ["#f-scripts", "folder for the script"], ["#f-results", "folder for the results"]];
@@ -2271,6 +2309,7 @@ if (typeof module !== "undefined" && module.exports) module.exports = StudyCore;
         python: v("#f-python") || "python", scriptDir: v("#f-scripts"),
         resultDir: S.joinWin(v("#f-results") || "", v("#f-name") || "study"),
         jobs: Math.max(1, Number($("#f-jobs").value) || 1),
+        endTime: se && !se.error ? se.value : null, modelEndTime: se && !se.error ? modelEnd(se.calc) : null,
         factors: fs.map(function (f) { return { kind: f.kind, name: f.name, values: f.values || [] }; }),
         outputs: outs, created: new Date().toISOString().slice(0, 10) }
     };
