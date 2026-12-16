@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<!-- AI provenance: Anthropic Claude | Model: Claude Opus 5.5 | Contribution: AI-generated | Generated: 2026-12-16T12:00:00Z | Human review: pending -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AQUASIM study builder</title>
+<style>
+:root { --bg:#f7f7f5; --fg:#1d232a; --muted:#66707a; --line:#d5d9de; --box:#fff; --accent:#1f5f99;
+  --constant:#2f6fb0; --state:#2e8b57; --program:#7a7f87; --formula:#8250b8; --process:#d0731c; --compartment:#3b3f46; --pos:#2e8b57; --neg:#c23b3b; }
+* { box-sizing: border-box; }
+body { margin:0; font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; color:var(--fg); background:var(--bg); }
+header { display:flex; align-items:center; gap:16px; padding:10px 18px; background:#1f2d3d; color:#fff; flex-wrap:wrap; }
+header h1 { font-size:17px; margin:0; font-weight:600; }
+header .file { color:#c9d4df; font-size:13px; }
+header .spacer { flex:1; }
+header .note { color:#c9d4df; font-size:12px; }
+.filebtn { display:inline-block; position:relative; overflow:hidden; cursor:pointer; padding:5px 12px; border-radius:6px; background:var(--accent); color:#fff; font-size:13px; }
+.filebtn input { position:absolute; inset:0; opacity:0; cursor:pointer; }
+#tabs { display:flex; gap:2px; padding:0 14px; background:#e9ecef; border-bottom:1px solid var(--line); flex-wrap:wrap; }
+#tabs button { border:0; background:none; padding:9px 12px; cursor:pointer; font:inherit; color:var(--muted); border-bottom:2px solid transparent; }
+#tabs button.active { color:var(--fg); border-bottom-color:var(--accent); font-weight:600; }
+main { padding:14px 18px 40px; }
+#start { max-width:720px; margin:60px auto; text-align:center; }
+#start .drop { border:2px dashed #9aa4ae; border-radius:12px; padding:50px 20px; background:var(--box); }
+#start h2 { margin-top:0; }
+body.dragging #start .drop, body.dragging main { outline:3px dashed var(--accent); outline-offset:-6px; }
+#message { background:#fdecea; color:#7a1f1f; padding:10px 14px; border-radius:6px; margin:10px 18px; }
+.muted { color:var(--muted); }
+h2 { font-size:19px; margin:6px 0 8px; } h3 { font-size:16px; margin:18px 0 6px; } h4 { font-size:14px; margin:12px 0 4px; }
+.cards { display:grid; grid-template-columns:repeat(auto-fill,minmax(160px,1fr)); gap:10px; margin:12px 0 18px; }
+.card { display:flex; flex-direction:column; align-items:flex-start; gap:2px; background:var(--box); border:1px solid var(--line); border-radius:8px; padding:10px 12px; cursor:pointer; font:inherit; text-align:left; }
+.card .num { font-size:24px; font-weight:600; }
+.box { background:var(--box); border:1px solid var(--line); border-radius:8px; padding:8px 14px; margin:10px 0; }
+.box h3 { margin:6px 0; }
+.tag { display:inline-block; font-size:11px; padding:1px 7px; border-radius:10px; background:#e6ebf1; color:#33414f; font-weight:500; margin:0; }
+table.data { border-collapse:collapse; background:var(--box); margin:6px 0 14px; width:100%; }
+table.data th, table.data td { border:1px solid var(--line); padding:4px 7px; text-align:left; vertical-align:top; }
+table.data th { background:#eef1f4; font-weight:600; position:sticky; top:0; }
+table.small { width:auto; font-size:13px; }
+code { font-family:ui-monospace,"Cascadia Mono",Consolas,monospace; font-size:12.5px; word-break:break-word; }
+.toolbar { display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin:8px 0; }
+.toolbar input[type=search] { padding:5px 8px; min-width:260px; border:1px solid var(--line); border-radius:6px; font:inherit; }
+.toolbar button { padding:5px 10px; border:1px solid var(--line); background:var(--box); border-radius:6px; cursor:pointer; font:inherit; }
+.warn { color:#a35a00; }
+.legend { display:flex; gap:14px; flex-wrap:wrap; font-size:12.5px; color:var(--muted); margin:4px 0 8px; }
+.legend i.sw { display:inline-block; width:12px; height:12px; border-radius:3px; margin-right:5px; vertical-align:-1px; }
+.legend i.ln { display:inline-block; width:22px; height:0; border-top:2px solid; margin-right:5px; vertical-align:3px; }
+.legend i.ln.pos { border-color:var(--pos); } .legend i.ln.neg { border-color:var(--neg); }
+.sw.constant { background:var(--constant); } .sw.state { background:var(--state); } .sw.program { background:var(--program); }
+.sw.formula { background:var(--formula); } .sw.process { background:var(--process); } .sw.compartment { background:var(--compartment); }
+
+footer { color:var(--muted); font-size:12px; padding:10px 18px 24px; }
+section.step { background:var(--box); border:1px solid var(--line); border-radius:10px; padding:10px 16px 14px; margin:0 0 14px; }
+tr.on td { background:#f2f7fc; } tr.group td { background:#eef1f4; font-weight:600; font-size:12.5px; color:#33414f; }
+.small { font-size:12.5px; }
+.valued { display:flex; gap:6px; align-items:center; flex-wrap:wrap; }
+.valued input, .valued select, .toolbar select, .toolbar input[type=text], .form input, .form select { font:inherit; padding:3px 6px; border:1px solid var(--line); border-radius:4px; }
+.vals { color:#1c5e33; font-size:12.5px; } .vals.err, .err { color:#8b1d1d; }
+.checklist { display:flex; flex-wrap:wrap; gap:2px 14px; margin:4px 0 6px; } .checklist label { white-space:nowrap; font-size:13px; }
+.hint { background:#fff7ec; border:1px solid #f0d3a8; border-radius:6px; padding:6px 10px; }
+.big { font-size:16px; }
+.form { display:grid; grid-template-columns:max-content minmax(0,1fr); gap:6px 12px; align-items:center; max-width:980px; }
+.form input { width:100%; } .form .muted { grid-column:2; font-size:12.5px; margin-top:-3px; }
+pre { background:#1f2d3d; color:#e8eef4; padding:10px 12px; border-radius:6px; overflow:auto; font:12.5px/1.4 ui-monospace,Consolas,monospace; }
+button.mini { font-size:12px; padding:1px 7px; border:1px solid var(--line); background:#fff; border-radius:4px; cursor:pointer; }
+ul.errs { color:#8b1d1d; }
+table.data th { position:static; }
+</style>
+</head>
+<body>
+<header>
+  <h1>AQUASIM study builder</h1>
+  <span class="file" id="filename"></span>
+  <span class="spacer"></span>
+  <span class="note">Runs only in this browser window – the file is not uploaded anywhere.</span>
+  <label class="filebtn">Open .aqu file … <input id="file-input-2" type="file" accept=".aqu"></label>
+</header>
+<div id="message" hidden></div>
+<div id="start">
+  <div class="drop">
+    <h2>Drop an AQUASIM model file (.aqu) here</h2>
+    <p class="muted">or</p>
+    <label class="filebtn">Choose a file … <input id="file-input" type="file" accept=".aqu"></label>
+    <p class="muted" style="margin-top:22px">Choose constants and grid points to vary, the results to record and where files go. The page writes a study file, a Python script and the PowerShell command that runs all simulations with AQUASIM 2.1g (batch program aquasimb.exe), several in parallel. Needs Python 3.11 or newer and AQUASIM Tools (the folder with aquasim_interface) on the computer that runs AQUASIM.</p>
+  </div>
+</div>
+<div id="app" hidden>
+<main>
+  <section class="step" id="sec-model"></section>
+  <section class="step" id="sec-factors"></section>
+  <section class="step" id="sec-outputs"></section>
+  <section class="step" id="sec-run"></section>
+  <section class="step" id="sec-settings">
+    <h2>5  Files, programs and processors</h2>
+    <p class="muted">Paste the paths (in the Explorer: Shift + right click › Copy as path, then remove the quotes). A browser cannot read paths from a folder dialog. Entries except the model path are remembered in this browser.</p>
+    <div class="form">
+      <label for="f-name">Study name</label><input id="f-name" type="text" placeholder="e.g. grid_check">
+      <span class="muted">Letters, digits, _ and -. Used for the file names and the result folder.</span>
+      <label for="f-model">Model file (.aqu)</label><input id="f-model" type="text" placeholder="C:\models\my_model.aqu">
+      <span class="muted">Where the model you dropped lies on the computer that runs AQUASIM. It is not changed; each run gets its own copy.</span>
+      <label for="f-aquasim">AQUASIM batch program</label><input id="f-aquasim" type="text" placeholder="C:\Program Files\AQUASIM\aquasimb.exe">
+      <span class="muted">aquasimb.exe in the AQUASIM installation folder (aquasim.ini must be next to it).</span>
+      <label for="f-interface">AQUASIM Tools folder</label><input id="f-interface" type="text" placeholder="C:\tools\aquasim-tools">
+      <span class="muted">The top folder of the downloaded or cloned repository – the one that contains the folders aquasim_interface and tools (not the tools folder itself). Update it with git pull to get the newest version.</span>
+      <label for="f-python">Python program</label><input id="f-python" type="text" placeholder="python  or  C:\Program Files\Python312\python.exe">
+      <span class="muted">Python 3.11 or newer; only the standard library is used. Leave "python" if Windows finds it; otherwise give the full path to python.exe.</span>
+      <label for="f-scripts">Folder for the script</label><input id="f-scripts" type="text" placeholder="C:\studies\scripts">
+      <span class="muted">The study file and the Python script are saved here.</span>
+      <label for="f-results">Folder for the results</label><input id="f-results" type="text" placeholder="C:\studies\results">
+      <span class="muted">A subfolder with the study name is created; keep it outside AQUASIM Tools.</span>
+      <label for="f-jobs">Parallel runs</label><input id="f-jobs" type="number" min="1" step="1" style="width:7em">
+      <span class="muted" id="jobs-hint"></span>
+    </div>
+  </section>
+  <section class="step" id="sec-generate"></section>
+</main>
+</div>
+<footer>AQUASIM study builder · part of AQUASIM Tools (github.com/MilanRadko/aquasim-tools) · writes input for AQUASIM 2.1g; not an official AQUASIM tool. Stage 1: constants and grid points, full factorial.</footer>
+<script id="aqu-core">
+/*CORE*/
+</script>
+<script id="study-core">
+/*STUDY*/
+</script>
+<script id="builder-ui">
+/*UI*/
+</script>
+</body>
+</html>

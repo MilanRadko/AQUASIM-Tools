@@ -1,0 +1,3025 @@
+<!DOCTYPE html>
+<!-- AI provenance: Anthropic Claude | Model: Claude Opus 5.5 | Contribution: AI-generated | Generated: 2026-12-15T10:00:00Z | Human review: pending -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AQUASIM model viewer</title>
+<style>
+:root { --bg:#f7f7f5; --fg:#1d232a; --muted:#66707a; --line:#d5d9de; --box:#fff; --accent:#1f5f99;
+  --constant:#2f6fb0; --state:#2e8b57; --program:#7a7f87; --formula:#8250b8; --process:#d0731c; --compartment:#3b3f46; --pos:#2e8b57; --neg:#c23b3b; }
+* { box-sizing: border-box; }
+body { margin:0; font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; color:var(--fg); background:var(--bg); }
+header { display:flex; align-items:center; gap:16px; padding:10px 18px; background:#1f2d3d; color:#fff; flex-wrap:wrap; }
+header h1 { font-size:17px; margin:0; font-weight:600; }
+header .file { color:#c9d4df; font-size:13px; }
+header .spacer { flex:1; }
+header .note { color:#c9d4df; font-size:12px; }
+.filebtn { display:inline-block; position:relative; overflow:hidden; cursor:pointer; padding:5px 12px; border-radius:6px; background:var(--accent); color:#fff; font-size:13px; }
+.filebtn input { position:absolute; inset:0; opacity:0; cursor:pointer; }
+#tabs { display:flex; gap:2px; padding:0 14px; background:#e9ecef; border-bottom:1px solid var(--line); flex-wrap:wrap; }
+#tabs button { border:0; background:none; padding:9px 12px; cursor:pointer; font:inherit; color:var(--muted); border-bottom:2px solid transparent; }
+#tabs button.active { color:var(--fg); border-bottom-color:var(--accent); font-weight:600; }
+main { padding:14px 18px 40px; }
+#start { max-width:720px; margin:60px auto; text-align:center; }
+#start .drop { border:2px dashed #9aa4ae; border-radius:12px; padding:50px 20px; background:var(--box); }
+#start h2 { margin-top:0; }
+body.dragging #start .drop, body.dragging main { outline:3px dashed var(--accent); outline-offset:-6px; }
+#message { background:#fdecea; color:#7a1f1f; padding:10px 14px; border-radius:6px; margin:10px 18px; }
+.muted { color:var(--muted); }
+h2 { font-size:19px; margin:6px 0 8px; } h3 { font-size:16px; margin:18px 0 6px; } h4 { font-size:14px; margin:12px 0 4px; }
+.cards { display:grid; grid-template-columns:repeat(auto-fill,minmax(160px,1fr)); gap:10px; margin:12px 0 18px; }
+.card { display:flex; flex-direction:column; align-items:flex-start; gap:2px; background:var(--box); border:1px solid var(--line); border-radius:8px; padding:10px 12px; cursor:pointer; font:inherit; text-align:left; }
+.card .num { font-size:24px; font-weight:600; }
+.box { background:var(--box); border:1px solid var(--line); border-radius:8px; padding:8px 14px; margin:10px 0; }
+.box h3 { margin:6px 0; }
+.tag { display:inline-block; font-size:11px; padding:1px 7px; border-radius:10px; background:#e6ebf1; color:#33414f; font-weight:500; margin:0; }
+table.data { border-collapse:collapse; background:var(--box); margin:6px 0 14px; width:100%; }
+table.data th, table.data td { border:1px solid var(--line); padding:4px 7px; text-align:left; vertical-align:top; }
+table.data th { background:#eef1f4; font-weight:600; position:sticky; top:0; }
+table.small { width:auto; font-size:13px; }
+code { font-family:ui-monospace,"Cascadia Mono",Consolas,monospace; font-size:12.5px; word-break:break-word; }
+.toolbar { display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin:8px 0; }
+.toolbar input[type=search] { padding:5px 8px; min-width:260px; border:1px solid var(--line); border-radius:6px; font:inherit; }
+.toolbar button { padding:5px 10px; border:1px solid var(--line); background:var(--box); border-radius:6px; cursor:pointer; font:inherit; }
+.warn { color:#a35a00; }
+.legend { display:flex; gap:14px; flex-wrap:wrap; font-size:12.5px; color:var(--muted); margin:4px 0 8px; }
+.legend i.sw { display:inline-block; width:12px; height:12px; border-radius:3px; margin-right:5px; vertical-align:-1px; }
+.legend i.ln { display:inline-block; width:22px; height:0; border-top:2px solid; margin-right:5px; vertical-align:3px; }
+.legend i.ln.pos { border-color:var(--pos); } .legend i.ln.neg { border-color:var(--neg); }
+.sw.constant { background:var(--constant); } .sw.state { background:var(--state); } .sw.program { background:var(--program); }
+.sw.formula { background:var(--formula); } .sw.process { background:var(--process); } .sw.compartment { background:var(--compartment); }
+.graph-area { display:grid; grid-template-columns:minmax(0,1fr) 340px; gap:12px; }
+.graph-wrap { overflow:auto; max-height:calc(100vh - 220px); background:var(--box); border:1px solid var(--line); border-radius:8px; }
+#details { background:var(--box); border:1px solid var(--line); border-radius:8px; padding:10px 14px; max-height:calc(100vh - 220px); overflow:auto; }
+#details h3 { margin:2px 0 4px; word-break:break-all; }
+#details dl { display:grid; grid-template-columns:max-content 1fr; gap:3px 10px; margin:8px 0; }
+#details dt { color:var(--muted); font-size:12.5px; } #details dd { margin:0; }
+svg text { font-family:system-ui,-apple-system,"Segoe UI",sans-serif; font-size:11.5px; }
+svg .colhead { font-weight:600; fill:#33414f; font-size:12px; }
+.node rect { stroke-width:1; cursor:pointer; }
+.node text { fill:#fff; pointer-events:none; }
+.node.constant rect { fill:var(--constant); } .node.state rect { fill:var(--state); } .node.program rect { fill:var(--program); }
+.node.formula rect { fill:var(--formula); } .node.process rect { fill:var(--process); }
+.node.compartment rect, .node.link rect { fill:var(--compartment); } .node.other rect { fill:#999; }
+.edge { fill:none; stroke:#9aa3ad; stroke-width:1; opacity:.35; }
+.edge.pos { stroke:var(--pos); opacity:.5; } .edge.neg { stroke:var(--neg); opacity:.5; }
+svg.dim .node { opacity:.18; } svg.dim .edge { opacity:.04; }
+svg.dim .node.on { opacity:1; } svg.dim .edge.on { opacity:.9; stroke-width:1.6; }
+.node.sel rect { stroke:#000; stroke-width:2.5; }
+.matrix td.coef { font-family:ui-monospace,Consolas,monospace; font-size:12px; white-space:nowrap; }
+.matrix td.coef.neg { background:#fbe9e9; color:#8b1d1d; } .matrix td.coef.pos { background:#e6f4ea; color:#1c5e33; }
+.matrix td:last-child { min-width:300px; }
+.matrix th.vert { writing-mode:vertical-rl; transform:rotate(180deg); white-space:nowrap; font-weight:500; padding:6px 3px; }
+.scroll-x { overflow-x:auto; }
+pre.listing { background:var(--box); border:1px solid var(--line); border-radius:8px; padding:10px; font:12px/1.35 ui-monospace,Consolas,monospace; overflow:auto; max-height:70vh; }
+#compare-result.ok { background:#e6f4ea; border-radius:6px; padding:6px 12px; }
+#compare-result.bad { background:#fdecea; border-radius:6px; padding:6px 12px; }
+.lvl { font-size:11px; padding:1px 7px; border-radius:10px; } .lvl.warning { background:#fff1d6; } .lvl.info { background:#e6ebf1; } .lvl.viewer { background:#efe3fa; }
+table.refs td.ref { white-space:nowrap; font-family:ui-monospace,Consolas,monospace; font-size:12.5px; }
+table.refs td.num { font-family:ui-monospace,Consolas,monospace; font-size:12.5px; }
+td.ref.equal, .sw.ref.equal { background:#e6f4ea; } td.ref.differs, .sw.ref.differs { background:#fff1d6; }
+td.ref.unit, .sw.ref.unit { background:#e8e6f6; } td.ref.text, .sw.ref.text { background:#eeeeee; }
+td.ref .ratio { color:#8a5a00; font-size:11px; } sup.unchecked { color:#a33; margin-left:2px; }
+.small-text { font-size:12px; color:var(--muted); }
+details summary { cursor:pointer; color:var(--accent); }
+select { font:inherit; padding:4px 6px; border:1px solid var(--line); border-radius:6px; }
+.badges { white-space:nowrap; }
+.badge { display:inline-block; font:600 10.5px/1.5 system-ui,sans-serif; padding:0 5px; border-radius:8px; margin-left:3px; border:1px solid #d9534f; color:#b52b27; background:#fff; vertical-align:1px; }
+.badge.ph { border-color:#7b4fd0; color:#5a2fb0; }
+.badge.strong { background:#d9534f; color:#fff; } .badge.ph.strong { background:#7b4fd0; color:#fff; }
+.badge.inert { border-color:#2a7a7a; color:#1f6363; } .badge.basis { border-color:#8a6d3b; color:#6b5226; } .badge.basis.strong { background:#8a6d3b; color:#fff; }
+td.ref.nc { background-image:repeating-linear-gradient(45deg, transparent 0 6px, rgba(0,0,0,.06) 6px 8px); }
+tr.cat td { background:#dfe6ee; font-weight:600; color:#1f2d3d; padding-top:6px; }
+.tbox p { margin:4px 0; } .tbox .warn { color:#a33; font-weight:500; }
+.node.tvar rect { stroke:#d9534f; stroke-width:3; } .node.tdep rect { stroke:#d9534f; stroke-width:2; stroke-dasharray:4 2; }
+.sw.tvar { background:#fff; border:3px solid #d9534f; } .sw.tdep { background:#fff; border:2px dashed #d9534f; }
+.hbtn { padding:5px 12px; border-radius:6px; border:1px solid #4a6078; background:#2b3e53; color:#fff; font:inherit; font-size:13px; cursor:pointer; }
+.hbtn.on { background:#c77700; border-color:#c77700; }
+body.editing header { background:#4a3110; }
+.editable { border-bottom:1px dashed #c77700; cursor:text; padding:0 1px; }
+.editable.mono { font-family:ui-monospace,Consolas,monospace; font-size:12.5px; }
+.editable.empty { border-bottom-color:transparent; color:#ccc; }
+.editable:hover { background:#fff3e0; }
+input.inline-edit { font:inherit; padding:1px 3px; border:1px solid #c77700; border-radius:3px; max-width:100%; }
+input.inline-edit.mono { font-family:ui-monospace,Consolas,monospace; font-size:12.5px; }
+.actions { white-space:nowrap; } button.mini { font-size:12px; padding:0 5px; margin-left:2px; border:1px solid var(--line); background:#fff; border-radius:4px; cursor:pointer; }
+.addform { background:#fff7ec; border:1px solid #f0d3a8; border-radius:6px; padding:6px 10px; margin:6px 0; display:flex; gap:6px; flex-wrap:wrap; align-items:center; }
+.addform input, .addform select { font:inherit; padding:3px 6px; border:1px solid var(--line); border-radius:4px; }
+.addform button, button.primary { padding:4px 12px; border-radius:6px; border:1px solid #c77700; background:#c77700; color:#fff; font:inherit; cursor:pointer; }
+button.primary:disabled { background:#bbb; border-color:#bbb; }
+.checklist { display:flex; flex-wrap:wrap; gap:2px 12px; max-width:60em; }
+.checklist label { white-space:nowrap; font-size:13px; }
+table.errors td { color:#8b1d1d; } .ok-text { color:#1c5e33; }
+footer { color:var(--muted); font-size:12px; padding:0 18px 20px; }
+@media (max-width:1000px) { .graph-area { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>AQUASIM model viewer</h1>
+  <span class="file" id="filename"></span>
+  <span class="spacer"></span>
+  <span class="note">Runs only in this browser window – the file is not uploaded anywhere.</span>
+  <span id="edit-status" class="note"></span>
+  <button id="edit-toggle" class="hbtn">Edit model</button>
+  <button id="new-model" class="hbtn">New model</button>
+  <label class="filebtn">Open .aqu file … <input id="file-input-2" type="file" accept=".aqu,.prn,.csv"></label>
+</header>
+<div id="message" hidden></div>
+<div id="start">
+  <div class="drop">
+    <h2>Drop an AQUASIM model file (.aqu) here</h2>
+    <p class="muted">or</p>
+    <label class="filebtn">Choose a file … <input id="file-input" type="file" accept=".aqu"></label>
+    <p class="muted">or start a <a href="#" onclick="document.getElementById('new-model').click(); return false;">new, empty model</a>.</p>
+    <p class="muted" style="margin-top:22px">The viewer lists all parameters, variables with their formulas, processes and compartments as in AQUASIM's printout, shows how the parts of the model depend on each other, marks temperature and pH dependence, and compares the parameters with published reference values and with your own tables (CSV). Written for AQUASIM 2.1g files.</p>
+  </div>
+</div>
+<div id="app" hidden>
+  <nav id="tabs"></nav>
+  <main>
+    <section class="panel" id="panel-overview"></section>
+    <section class="panel" id="panel-graph" hidden></section>
+    <section class="panel" id="panel-parameters" hidden></section>
+    <section class="panel" id="panel-variables" hidden></section>
+    <section class="panel" id="panel-processes" hidden></section>
+    <section class="panel" id="panel-compartments" hidden></section>
+    <section class="panel" id="panel-references" hidden></section>
+    <section class="panel" id="panel-listing" hidden></section>
+    <section class="panel" id="panel-checks" hidden></section>
+    <section class="panel" id="panel-changes" hidden></section>
+  </main>
+</div>
+<footer>AQUASIM model viewer · part of AQUASIM Tools (github.com/MilanRadko/aquasim-tools) · reads AQUASIM 2.1g system files; not an official AQUASIM tool.</footer>
+<script type="application/json" id="ref-builtin">{"repository":"data/references in AQUASIM Tools","generated":"","columns":["dataset","parameter","value","unit","source","locator","status","temperature_C","symbol_in_source","note"],"rows":[["Lackner et al. 2008","mue_AOB","2.05","d-1","Lackner, Terada & Smets 2008, Water Research 42(4-5), 1102-1112","Supplementary information, Table III","approved","","µ_AOB","table cites Wiesmann 1994; no temperature given"],["Lackner et al. 2008","Y_AOB","0.15","gCOD(B) gN(S)-1","Lackner, Terada & Smets 2008, Water Research 42(4-5), 1102-1112","Supplementary information, Table III","approved","","Y_AOB","table cites Wiesmann 1994; no temperature given"],["Lackner et al. 2008","K_NH4_AOB","2.4","gNH4-N m-3","Lackner, Terada & Smets 2008, Water Research 42(4-5), 1102-1112","Supplementary information, Table III","approved","","K_NH4,AOB","table cites Wiesmann 1994; no temperature given"],["Lackner et al. 2008","K_O_AOB","0.6","g-COD m-3","Lackner, Terada & Smets 2008, Water Research 42(4-5), 1102-1112","Supplementary information, Table III","approved","","K_O,AOB","table cites Wiesmann 1994; unit printed as g-COD m-3; no temperature given"],["Lackner et al. 2008","b_AOB","0.13","d-1","Lackner, Terada & Smets 2008, Water Research 42(4-5), 1102-1112","Supplementary information, Table III","approved","","b_AOB","table cites Wiesmann 1994; no temperature given"],["Lackner et al. 2008","mue_NOB","1.45","d-1","Lackner, Terada & Smets 2008, Water Research 42(4-5), 1102-1112","Supplementary information, Table III","approved","","µ_NOB","table cites Wiesmann 1994; no temperature given"],["Lackner et al. 2008","Y_NOB","0.041","gCOD(B) gN(S)-1","Lackner, Terada & Smets 2008, Water Research 42(4-5), 1102-1112","Supplementary information, Table III","approved","","Y_NOB","table cites Wiesmann 1994; no temperature given"],["Lackner et al. 2008","K_O_NOB","2.2","g-COD m-3","Lackner, Terada & Smets 2008, Water Research 42(4-5), 1102-1112","Supplementary information, Table III","approved","","K_O,NOB","table cites Wiesmann 1994; unit printed as g-COD m-3; no temperature given"],["Lackner et al. 2008","K_NO2_NOB","5.5","gN m-3","Lackner, Terada & Smets 2008, Water Research 42(4-5), 1102-1112","Supplementary information, Table III","approved","","K_NO2,NOB","table cites Koch et al. 2000; no temperature given"],["Lackner et al. 2008","b_NOB","0.06","d-1","Lackner, Terada & Smets 2008, Water Research 42(4-5), 1102-1112","Supplementary information, Table III","approved","","b_NOB","table cites Koch et al. 2000; no temperature given"],["Lackner et al. 2008","mue_AnAOB","0.08","d-1","Lackner, Terada & Smets 2008, Water Research 42(4-5), 1102-1112","Supplementary information, Table III","approved","","µ_AnAOB","table cites Koch et al. 2000; no temperature given"],["Lackner et al. 2008","Y_AnAOB","0.159","gCOD(B) gN(S)-1","Lackner, Terada & Smets 2008, Water Research 42(4-5), 1102-1112","Supplementary information, Table III","approved","","Y_AnAOB","table cites Strous et al. 1998; no temperature given"],["Lackner et al. 2008","K_NH4_AnAOB","0.07","gN m-3","Lackner, Terada & Smets 2008, Water Research 42(4-5), 1102-1112","Supplementary information, Table III","approved","","K_NH4,AnAOB","table cites Strous et al. 1998; no temperature given"],["Lackner et al. 2008","K_NO2_AnAOB","0.05","gNO2-N m-3","Lackner, Terada & Smets 2008, Water Research 42(4-5), 1102-1112","Supplementary information, Table III","approved","","K_NO2,AnAOB","table cites Hao et al. 2002; no temperature given"],["Lackner et al. 2008","K_O_AnAOB","0.01","g-COD m-3","Lackner, Terada & Smets 2008, Water Research 42(4-5), 1102-1112","Supplementary information, Table III","approved","","K_O,AnAOB","table cites Strous et al. 1998; unit printed as g-COD m-3; no temperature given"],["Lackner et al. 2008","b_AnAOB","0.003","d-1","Lackner, Terada & Smets 2008, Water Research 42(4-5), 1102-1112","Supplementary information, Table III","approved","","b_AnAOB","table cites Hao et al. 2002; no temperature given"],["Lackner et al. 2008","mue_H","6.0","d-1","Lackner, Terada & Smets 2008, Water Research 42(4-5), 1102-1112","Supplementary information, Table III","approved","","µ_H","table cites Henze et al. 2000; no temperature given"],["Lackner et al. 2008","Y_H","0.67","gCOD(B) gCOD(S)-1","Lackner, Terada & Smets 2008, Water Research 42(4-5), 1102-1112","Supplementary information, Table III","approved","","Y_H","table cites Henze et al. 2000; no temperature given"],["Lackner et al. 2008","K_S_H","20","gCOD m-3","Lackner, Terada & Smets 2008, Water Research 42(4-5), 1102-1112","Supplementary information, Table III","approved","","K_S,H","table cites Henze et al. 2000; no temperature given"],["Lackner et al. 2008","K_O_H","0.2","g-COD m-3","Lackner, Terada & Smets 2008, Water Research 42(4-5), 1102-1112","Supplementary information, Table III","approved","","K_O,H","table cites Henze et al. 2000; unit printed as g-COD m-3; no temperature given"],["Lackner et al. 2008","K_NO2_H","0.3","gN m-3","Lackner, Terada & Smets 2008, Water Research 42(4-5), 1102-1112","Supplementary information, Table III","approved","","K_NO2,H","table cites Alpkvist et al. 2006; no temperature given"],["Lackner et al. 2008","K_NO3_H","0.3","gN m-3","Lackner, Terada & Smets 2008, Water Research 42(4-5), 1102-1112","Supplementary information, Table III","approved","","K_NO3,H","table cites Alpkvist et al. 2006; no temperature given"],["Lackner et al. 2008","b_H","0.62","d-1","Lackner, Terada & Smets 2008, Water Research 42(4-5), 1102-1112","Supplementary information, Table III","approved","","b_H","table cites Henze et al. 2000; no temperature given"],["Lackner et al. 2008","eta_H_anox","0.8","-","Lackner, Terada & Smets 2008, Water Research 42(4-5), 1102-1112","Supplementary information, Table III","approved","","η_H,anox","table cites Henze et al. 2000; no temperature given"],["Lackner et al. 2008","f_i","0.08","-","Lackner, Terada & Smets 2008, Water Research 42(4-5), 1102-1112","Supplementary information, Table III","approved","","f_i","table cites Henze et al. 2000; no temperature given"],["Lackner et al. 2008","eta_Hyd","0.4","-","Lackner, Terada & Smets 2008, Water Research 42(4-5), 1102-1112","Supplementary information, Table III","approved","","η_Hyd","table cites Henze et al. 2000; no temperature given"],["Lackner et al. 2008","k_H","3","gCOD gCOD(B)-1 d-1","Lackner, Terada & Smets 2008, Water Research 42(4-5), 1102-1112","Supplementary information, Table III","approved","","k_H","table cites Henze et al. 2000; no temperature given"],["Lackner et al. 2008","K_X","0.03","gCOD(S) gCOD(B)-1","Lackner, Terada & Smets 2008, Water Research 42(4-5), 1102-1112","Supplementary information, Table III","approved","","K_X","table cites Henze et al. 2000; no temperature given"],["Lackner et al. 2008","D_NH4","1.5e-4","m2 d-1","Lackner, Terada & Smets 2008, Water Research 42(4-5), 1102-1112","Supplementary information, Table III","approved","","D_NH4","table cites Williamson & McCarty 1976; no temperature given"],["Lackner et al. 2008","D_NO2","1.4e-4","m2 d-1","Lackner, Terada & Smets 2008, Water Research 42(4-5), 1102-1112","Supplementary information, Table III","approved","","D_NO2","table cites Williamson & McCarty 1976; no temperature given"],["Lackner et al. 2008","D_NO3","1.4e-4","m2 d-1","Lackner, Terada & Smets 2008, Water Research 42(4-5), 1102-1112","Supplementary information, Table III","approved","","D_NO3","table cites Williamson & McCarty 1976; no temperature given"],["Lackner et al. 2008","D_N2","2.2e-4","m2 d-1","Lackner, Terada & Smets 2008, Water Research 42(4-5), 1102-1112","Supplementary information, Table III","approved","","D_N2","table cites Picioreanu et al. 1997; no temperature given"],["Lackner et al. 2008","D_S","1.0e-4","m2 d-1","Lackner, Terada & Smets 2008, Water Research 42(4-5), 1102-1112","Supplementary information, Table III","approved","","D_S","table cites Hao & van Loosdrecht 2004; no temperature given"],["Lackner et al. 2008","D_O2","2.2e-4","m2 d-1","Lackner, Terada & Smets 2008, Water Research 42(4-5), 1102-1112","Supplementary information, Table III","approved","","D_O2","table cites Picioreanu et al. 1997; no temperature given"],["Lackner et al. 2008","k_tot","1.5","m d-1","Lackner, Terada & Smets 2008, Water Research 42(4-5), 1102-1112","pp. 1103-1104 (text)","approved","","k_tot","text cites Casey et al. 1999 „typical for a silicone membrane“; no temperature given"],["Lackner et al. 2008","L_f_max","0.001","m","Lackner, Terada & Smets 2008, Water Research 42(4-5), 1102-1112","page not yet recorded","approved","","L_f,max","no temperature given"]],"sources":[{"file":"data/references/lackner2008.csv","commit":"","datasets":["Lackner et al. 2008"]}]}</script>
+<script id="aqu-core">
+// AI provenance: Anthropic Claude | Model: Claude Opus 5.5 | Contribution: AI-generated | Generated: 2026-12-15T10:00:00Z | Human review: pending
+// AQUASIM model viewer – core (no DOM): read .aqu, build the dependency graph,
+// write a listing in the layout of AQUASIM's "Print" (.prn), compare with a .prn.
+var AquCore = (function () {
+  "use strict";
+
+  // ------------------------------------------------------------------ parsing
+
+  function splitHeader(text) {
+    var start = text.indexOf("{AQUASYS}");
+    if (start < 0) throw new Error("Not an AQUASIM system file (no {AQUASYS} found).");
+    var rawHeader = text.slice(0, start);
+    var header = rawHeader.replace(/\r/g, "");
+    var body = text.slice(start).replace(/[\r\n]/g, "");
+    var eol = /\r\n/.test(text) ? "\r\n" : "\n";
+    var lines = header.split("\n").map(function (s) { return s.trim(); }).filter(Boolean);
+    return { header: lines, body: body, rawHeader: rawHeader, eol: eol };
+  }
+
+  // A group is "{...}". Its content is either plain text (a leaf, returned as
+  // string) or a sequence of groups (returned as array). "{}" is the empty string.
+  function parseGroups(body) {
+    var pos = 0;
+    function group() {
+      if (body[pos] !== "{") throw new Error("Expected '{' at position " + pos);
+      pos++;
+      if (body[pos] === "{") {
+        var items = [];
+        while (body[pos] === "{") items.push(group());
+        if (body[pos] !== "}") throw new Error("Expected '}' at position " + pos);
+        pos++;
+        return items;
+      }
+      var end = body.indexOf("}", pos);
+      var open = body.indexOf("{", pos);
+      if (end < 0) throw new Error("Unbalanced braces.");
+      if (open >= 0 && open < end) throw new Error("Mixed text and groups at position " + pos);
+      var text = body.slice(pos, end);
+      pos = end + 1;
+      return text;
+    }
+    var out = [];
+    while (pos < body.length && body[pos] === "{") out.push(group());
+    return out;
+  }
+
+  function list(node) { return Array.isArray(node) ? node : (node === "" ? [] : [node]); }
+
+  // [TAG, content, TAG, content, ...] -> [{tag, content}]
+  function tagged(node) {
+    var items = list(node), out = [];
+    for (var i = 0; i + 1 < items.length; i += 2) out.push({ tag: items[i], content: items[i + 1] });
+    return out;
+  }
+
+  function pairs(node, size) {
+    var items = list(node), out = [];
+    for (var i = 0; i + size <= items.length; i += size) out.push(items.slice(i, i + size));
+    return out;
+  }
+
+  var PROGVAR_REF = {
+    EPSL: "Water Fraction", LF: "Biofilm Thickness", T: "Time",
+    UF: "Growth Velocity of Biofilm", Z: "Space Coordinate Z", ZONE: "Zone Index"
+  };
+  var STATE_TYPE = { VOL: "Dyn. Volume State Var." };
+
+  function readVariable(tag, f, warn) {
+    var v = { tag: tag, name: f[1], description: f[2] || "", unit: f[3] || "", raw: f };
+    if (tag === "CONSTVAR") {
+      v.kind = "constant";
+      v.value = f[4]; v.stdev = f[5]; v.min = f[6]; v.max = f[7];
+      v.sens = f[8] === "TRUE"; v.fit = f[9] === "TRUE";
+    } else if (tag === "FORMVAR") {
+      v.kind = "formula"; v.expression = f[4];
+    } else if (tag === "PROGVAR") {
+      v.kind = "program"; v.reference = f[4];
+      if (!PROGVAR_REF[f[4]]) warn("Program variable " + f[1] + ": reference code " + f[4] + " not verified.");
+    } else if (tag === "STATEVAR") {
+      v.kind = "state"; v.stateType = f[4]; v.relAcc = f[5]; v.absAcc = f[6];
+      if (!STATE_TYPE[f[4]]) warn("State variable " + f[1] + ": type " + f[4] + " not verified.");
+    } else {
+      v.kind = "other";
+      warn("Variable " + f[1] + ": type " + tag + " is not interpreted by this viewer (shown raw).");
+    }
+    return v;
+  }
+
+  function readProcess(tag, f, warn) {
+    var p = { tag: tag, name: f[1], description: f[2] || "", raw: f };
+    if (tag === "DYNPROC") {
+      p.kind = "dynamic"; p.rate = f[3];
+      p.stoichiometry = pairs(f[4], 2).map(function (x) { return { variable: x[0], coefficient: x[1] }; });
+    } else {
+      p.kind = "other";
+      warn("Process " + f[1] + ": type " + tag + " is not interpreted by this viewer (shown raw).");
+    }
+    return p;
+  }
+
+  function readInits(node) {
+    return pairs(node, 3).map(function (x) { return { zone: x[0], variable: x[1], value: x[2] }; });
+  }
+  function readLoadings(node) {
+    return pairs(node, 2).map(function (x) { return { variable: x[0], value: x[1] }; });
+  }
+
+  function readCompartment(tag, f, warn) {
+    var c = { tag: tag, name: f[1], description: f[2] || "", index: f[3], raw: f,
+              variables: list(f[4]), processes: list(f[5]) };
+    if (tag === "FILMCOMP") {
+      c.kind = "biofilm";
+      c.flag6 = f[6]; c.inflow = f[7];
+      c.loadings = readLoadings(f[8]);
+      c.inits = readInits(f[9]);
+      c.particulate = pairs(f[10], 9).map(function (x) {
+        return { variable: x[0], density: x[1], surfAtt: x[2], surfDet: x[3], volAtt: x[4],
+                 volDet: x[5], layerResist: x[6], poreDiff: x[7], matrixDiff: x[8] };
+      });
+      c.dissolved = pairs(f[11], 3).map(function (x) {
+        return { variable: x[0], layerResist: x[1], poreDiff: x[2] };
+      });
+      c.confined = f[12]; c.volume1 = f[13]; c.volume2 = f[14];
+      c.flag15 = f[15]; c.flag16 = f[16]; c.flag17 = f[17];
+      c.detach = f[18]; c.surface = f[19]; c.rateEpsFl = f[20];
+      c.gridPoints = f[21]; c.highRes = f[22];
+      c.accuracies = f.slice(23, 31);
+      if (f.length !== 31) warn("Compartment " + c.name + ": " + f.length + " fields, layout verified for 31.");
+      if (c.confined !== "FALSE") warn("Compartment " + c.name + ": confined reactor – listing labels for this case are not verified.");
+      if (c.flag15 !== "FALSE" || c.flag16 !== "FALSE")
+        warn("Compartment " + c.name + ": pore volume / matrix settings differ from the verified case.");
+    } else if (tag === "MIXCOMP") {
+      c.kind = "mixed";
+      c.flag6 = f[6]; c.inflow = f[7];
+      c.loadings = readLoadings(f[8]);
+      c.inits = readInits(f[9]);
+      c.flag10 = f[10]; c.volume = f[11]; c.field12 = f[12];
+      c.accuracies = f.slice(13, 17);
+      if (f.length !== 17) warn("Compartment " + c.name + ": " + f.length + " fields, layout verified for 17.");
+    } else {
+      c.kind = "other";
+      warn("Compartment " + f[1] + ": type " + tag + " is not interpreted by this viewer (shown raw).");
+    }
+    return c;
+  }
+
+  function readLink(tag, f, warn) {
+    var l = { tag: tag, name: f[1], description: f[2] || "", index: f[3], raw: f };
+    if (tag === "DIFFLINK") {
+      l.kind = "diffusive";
+      l.comp1 = f[4]; l.conn1 = f[5]; l.comp2 = f[6]; l.conn2 = f[7];
+      l.exchange = pairs(f[8], 3).map(function (x) {
+        return { variable: x[0], coefficient: x[1], conversion: x[2] };
+      });
+    } else {
+      l.kind = "other";
+      warn("Link " + f[1] + ": type " + tag + " is not interpreted by this viewer (shown raw).");
+    }
+    return l;
+  }
+
+  function readCalc(f, warn) {
+    var c = { name: f[1], description: f[2] || "", number: f[3], initialTime: f[4],
+              steady: f[5], steps: pairs(f[6], 2).map(function (x) { return { size: x[0], number: x[1] }; }),
+              simActive: f[7], sensActive: f[8], raw: f };
+    if (c.steady !== "FALSE") warn("Calculation " + c.name + ": initial state setting not verified.");
+    return c;
+  }
+
+  function readPlot(f, warn) {
+    var p = { name: f[1], description: f[2] || "", title: f[3] || "", xLabel: f[4] || "",
+              yLabel: f[5] || "", abscissa: f[6], raw: f };
+    var curves = list(f[f.length - 1]);
+    p.curves = pairs(curves, 17).map(function (x) {
+      return { variable: x[0], calc: x[1], compartment: x[2], zone: x[3], at: x[4],
+               relSpace: x[5] === "TRUE", type: x[6], legend: x[8] };
+    });
+    if (curves.length % 17) warn("Plot " + p.name + ": curve fields not a multiple of 17.");
+    return p;
+  }
+
+  function readModel(text) {
+    var parts = splitHeader(text);
+    var top = parseGroups(parts.body);
+    if (top[0] !== "AQUASYS") throw new Error("Unexpected start of file.");
+    var warnings = [];
+    function warn(msg) { warnings.push(msg); }
+    var model = { header: parts.header, rawHeader: parts.rawHeader, eol: parts.eol, tree: top, variables: [], processes: [], compartments: [],
+                  links: [], calculations: [], plots: [], options: null, numpar: null,
+                  fits: [], unknownSections: [], warnings: warnings };
+    tagged(top[1]).forEach(function (sec) {
+      var items = tagged(sec.content);
+      switch (sec.tag) {
+        case "OPTIONS": model.options = list(sec.content); break;
+        case "VARSYS": items.forEach(function (it) { model.variables.push(readVariable(it.tag, list(it.content), warn)); }); break;
+        case "PROCSYS": items.forEach(function (it) { model.processes.push(readProcess(it.tag, list(it.content), warn)); }); break;
+        case "COMPSYS": items.forEach(function (it) { model.compartments.push(readCompartment(it.tag, list(it.content), warn)); }); break;
+        case "LINKSYS": items.forEach(function (it) { model.links.push(readLink(it.tag, list(it.content), warn)); }); break;
+        case "CALCSYS": items.forEach(function (it) { model.calculations.push(readCalc(list(it.content), warn)); }); break;
+        case "FITSYS": model.fits = items; if (items.length) warn("Parameter estimation definitions are not shown by this viewer."); break;
+        case "NUMPAR": model.numpar = list(sec.content); break;
+        case "PLOTSYS": items.forEach(function (it) { if (it.tag === "PLOT") model.plots.push(readPlot(list(it.content), warn)); }); break;
+        case "STATESYS": model.hasStates = list(sec.content).length > 0; break;
+        default: model.unknownSections.push(sec.tag); warn("Section " + sec.tag + " is not interpreted by this viewer.");
+      }
+    });
+    return model;
+  }
+
+  // ------------------------------------------------------------ expressions
+
+  var KEYWORDS = ["if", "then", "else", "endif", "and", "or", "not", "exp", "log", "ln", "log10",
+                  "sqrt", "sin", "cos", "tan", "asin", "acos", "atan", "sinh", "cosh", "tanh",
+                  "min", "max", "abs", "sign", "floor", "ceil", "round", "pi"];
+
+  // Identifiers of an expression (numbers like 1e-006 are skipped).
+  function identifiers(expr) {
+    var out = [], s = String(expr || ""), re = /(\d+\.?\d*(?:[eE][+-]?\d+)?|\.\d+(?:[eE][+-]?\d+)?)|([A-Za-z_][A-Za-z0-9_]*)/g, m;
+    while ((m = re.exec(s))) if (m[2]) out.push(m[2]);
+    return out;
+  }
+
+  // ------------------------------------------------------------------ graph
+
+  // Nodes: id "var:x", "proc:x", "comp:x", "link:x". Edges carry a role.
+  function buildGraph(model) {
+    var vars = {};
+    model.variables.forEach(function (v) { vars[v.name] = v; });
+    var edges = [], unknown = {}, kw = {};
+    KEYWORDS.forEach(function (k) { kw[k] = true; });
+    function refs(expr, target, role, where) {
+      identifiers(expr).forEach(function (id) {
+        if (vars[id]) edges.push({ from: "var:" + id, to: target, role: role, where: where });
+        else if (!kw[id.toLowerCase()]) (unknown[id] = unknown[id] || []).push(target + " (" + where + ")");
+      });
+    }
+    model.variables.forEach(function (v) {
+      if (v.kind === "formula") refs(v.expression, "var:" + v.name, "formula", "expression");
+    });
+    model.processes.forEach(function (p) {
+      var id = "proc:" + p.name;
+      if (p.kind !== "dynamic") return;
+      refs(p.rate, id, "rate", "rate");
+      p.stoichiometry.forEach(function (s) {
+        refs(s.coefficient, id, "stoich-param", "coefficient of " + s.variable);
+        edges.push({ from: id, to: "state:" + s.variable, role: "stoichiometry", coefficient: s.coefficient });
+      });
+    });
+    model.compartments.forEach(function (c) {
+      var id = "comp:" + c.name;
+      c.processes.forEach(function (p) { edges.push({ from: "proc:" + p, to: id, role: "active-process" }); });
+      c.variables.forEach(function (v) {
+        if (vars[v] && vars[v].kind === "state") edges.push({ from: "state:" + v, to: id, role: "active-variable" });
+        else edges.push({ from: "var:" + v, to: id, role: "active-variable" });
+      });
+      if (c.kind === "biofilm" || c.kind === "mixed") {
+        refs(c.inflow, id, "compartment", "inflow");
+        c.loadings.forEach(function (l) { refs(l.value, id, "compartment", "loading " + l.variable); });
+        c.inits.forEach(function (l) { refs(l.value, id, "compartment", "initial condition " + l.variable); });
+      }
+      if (c.kind === "biofilm") {
+        c.particulate.forEach(function (p) {
+          ["density", "surfAtt", "surfDet", "volAtt", "volDet", "layerResist", "poreDiff", "matrixDiff"].forEach(function (k) {
+            refs(p[k], id, "compartment", k + " " + p.variable);
+          });
+        });
+        c.dissolved.forEach(function (d) {
+          refs(d.layerResist, id, "compartment", "layer resistance " + d.variable);
+          refs(d.poreDiff, id, "compartment", "pore diffusivity " + d.variable);
+        });
+        ["volume1", "volume2", "detach", "surface", "rateEpsFl"].forEach(function (k) { refs(c[k], id, "compartment", k); });
+      }
+      if (c.kind === "mixed") refs(c.volume, id, "compartment", "volume");
+    });
+    model.links.forEach(function (l) {
+      var id = "link:" + l.name;
+      if (l.kind !== "diffusive") return;
+      edges.push({ from: "comp:" + l.comp1, to: id, role: "link" });
+      edges.push({ from: "comp:" + l.comp2, to: id, role: "link" });
+      l.exchange.forEach(function (e) {
+        refs(e.coefficient, id, "link", "exchange coefficient " + e.variable);
+        refs(e.conversion, id, "link", "conversion factor " + e.variable);
+      });
+    });
+    // De-duplicate edges with the same from/to/role.
+    var seen = {}, unique = [];
+    edges.forEach(function (e) {
+      var k = e.from + ">" + e.to + ">" + e.role + ">" + (e.coefficient || "");
+      if (!seen[k]) { seen[k] = true; unique.push(e); }
+    });
+    // Usage of each variable (for "unused" checks).
+    var used = {};
+    unique.forEach(function (e) {
+      var name = e.from.replace(/^(var|state):/, "");
+      if (e.from.indexOf("var:") === 0 || e.from.indexOf("state:") === 0) used[name] = true;
+      if (e.to.indexOf("state:") === 0) used[e.to.slice(6)] = true;
+    });
+    var inPlots = {};
+    model.plots.forEach(function (p) { p.curves.forEach(function (c) { inPlots[c.variable] = (inPlots[c.variable] || 0) + 1; }); });
+    return { edges: unique, unknownIdentifiers: unknown, used: used, inPlots: inPlots };
+  }
+
+  // Checks that help reviewing a model (no judgement on the science).
+  // Each check names its subject so that lists can be sorted like the variables.
+  function checks(model, graph) {
+    var out = [];
+    var activeProc = {}, activeVar = {};
+    model.compartments.forEach(function (c) {
+      c.processes.forEach(function (p) { activeProc[p] = true; });
+      c.variables.forEach(function (v) { activeVar[v] = true; });
+    });
+    model.variables.forEach(function (v) {
+      if (v.kind === "constant" && !graph.used[v.name])
+        out.push({ level: "info", subject: v.name, text: "Constant " + v.name + " = " + v.value + " is not used in any expression." });
+      if (v.kind === "formula" && !graph.used[v.name])
+        out.push({ level: "info", subject: v.name, text: "Formula variable " + v.name + " is not used in the model" +
+          (graph.inPlots[v.name] ? " (shown in plots only)." : " and not in any plot.") });
+      if (v.kind === "state" && !activeVar[v.name])
+        out.push({ level: "warning", subject: v.name, text: "State variable " + v.name + " is not active in any compartment." });
+    });
+    var desc = describe(model, graph);
+    var temps = modelTemperature(model, desc);
+    temps.forEach(function (t) {
+      var kinetic = model.processes.filter(function (p) { return desc.processesT[p.name]; }).map(function (p) { return p.name; });
+      out.push({ level: kinetic.length ? "info" : "warning", subject: t.name, topic: "temperature",
+        text: "Temperature " + t.name + " = " + t.value + " " + t.unit + (t.celsius != null ? " (" + t.celsius + " °C)" : "") +
+          ". Used in: " + (desc.tDependent.join(", ") || "nothing") + ". " +
+          (kinetic.length ? "Process rates depending on temperature: " + kinetic.join(", ") + "."
+            : "No process rate depends on temperature: kinetic parameters act as entered, whatever the temperature.") });
+    });
+    if (!temps.length && !desc.temperatureVars.length)
+      out.push({ level: "info", subject: "", topic: "temperature", text: "The model has no temperature variable." });
+    if (desc.phVars.length) {
+      out.push({ level: "info", subject: desc.phVars[0], topic: "ph",
+        text: "pH variable(s): " + desc.phVars.join(", ") + ". Depending on pH: " + (desc.phDependent.join(", ") || "nothing") + "." });
+    } else out.push({ level: "info", subject: "", topic: "ph", text: "The model has no pH variable; no expression depends on pH." });
+    model.processes.forEach(function (p) {
+      if (!activeProc[p.name]) out.push({ level: "warning", subject: "proc:" + p.name, text: "Process " + p.name + " is not active in any compartment." });
+    });
+    Object.keys(graph.unknownIdentifiers).forEach(function (id) {
+      out.push({ level: "warning", subject: "", text: "Identifier " + id + " is not a variable of the model: " + graph.unknownIdentifiers[id].join("; ") });
+    });
+    model.warnings.forEach(function (w) { out.push({ level: "viewer", subject: "", text: w }); });
+    return out;
+  }
+
+  // ---------------------------------------------------------------- listing
+
+  var WIDTH = 72, VALUE_COL = 37, STARS = Array(73).join("*"), DASHES = Array(73).join("-");
+
+  function sp(n) { return Array(n + 1).join(" "); }
+
+  function chunks(text, size) {
+    var out = [];
+    for (var i = 0; i < text.length; i += size) out.push(text.slice(i, i + size));
+    return out;
+  }
+
+  function Entry(name) {
+    this.lines = [];
+    this.name = name;
+    this.pending = true;
+  }
+  Entry.prototype.start = function (prefix) {
+    // The first field of an entry carries the name in the first 15 columns.
+    if (!this.pending) return prefix;
+    this.pending = false;
+    var head = this.name + ":";
+    if (head.length <= 15) return head + sp(15 - head.length) + prefix.slice(15);
+    this.lines.push(head);
+    return prefix;
+  };
+  Entry.prototype.field = function (indent, label, value) {
+    var prefix = this.start(sp(indent) + label);
+    value = value == null ? "" : String(value);
+    if (value === "") { this.lines.push(prefix); return this; }
+    var parts = chunks(value, WIDTH - VALUE_COL);
+    if (prefix.length <= VALUE_COL) this.lines.push(prefix + sp(VALUE_COL - prefix.length) + parts.shift());
+    else this.lines.push(prefix);
+    var self = this;
+    parts.forEach(function (p) { self.lines.push(sp(VALUE_COL) + p); });
+    return this;
+  };
+  Entry.prototype.values = function (indent, label, values) {
+    var self = this;
+    values.forEach(function (v, i) { self.field(indent, i === 0 ? label : "", v); });
+    return this;
+  };
+  Entry.prototype.wrap = function (indent, text, cont) {
+    var line = sp(indent) + text;
+    if (line.length <= WIDTH) { this.lines.push(line); return this; }
+    this.lines.push(line.slice(0, WIDTH));
+    var self = this;
+    chunks(line.slice(WIDTH), WIDTH - cont).forEach(function (p) { self.lines.push(sp(cont) + p); });
+    return this;
+  };
+
+  function zoneName(model, compName, zone, context) {
+    var c = model.compartments.filter(function (x) { return x.name === compName; })[0];
+    if (zone === "0") return "Bulk Volume";
+    // Zone 1 of a biofilm reactor: "Biofilm Matrix" for initial conditions and plots,
+    // "Biofilm Base" as connection point of a link (AQUASIM printout, checked 2026-12-15).
+    if (zone === "1" && c && c.kind === "biofilm") return context === "link" ? "Biofilm Base" : "Biofilm Matrix";
+    return "Zone " + zone;
+  }
+
+  function onOff(flag) { return flag === "TRUE" ? "active" : "inactive"; }
+
+  function upperKey(a, b) {
+    var x = a.name.toUpperCase(), y = b.name.toUpperCase();
+    return x < y ? -1 : x > y ? 1 : 0;
+  }
+  function stableSort(arr, cmp) {
+    return arr.map(function (v, i) { return [v, i]; })
+      .sort(function (a, b) { return cmp(a[0], b[0]) || a[1] - b[1]; })
+      .map(function (p) { return p[0]; });
+  }
+
+  function variableEntry(v) {
+    var e = new Entry(v.name);
+    e.field(15, "Description:", v.description);
+    if (v.kind === "constant") {
+      e.field(15, "Type:", "Constant Variable").field(15, "Unit:", v.unit).field(15, "Value:", v.value)
+        .field(15, "Standard Deviation:", v.stdev).field(15, "Minimum:", v.min).field(15, "Maximum:", v.max)
+        .field(15, "Sensitivity Analysis:", onOff(v.sens ? "TRUE" : "FALSE"))
+        .field(15, "Parameter Estimation:", onOff(v.fit ? "TRUE" : "FALSE"));
+    } else if (v.kind === "formula") {
+      e.field(15, "Type:", "Formula Variable").field(15, "Unit:", v.unit).field(15, "Expression:", v.expression);
+    } else if (v.kind === "program") {
+      e.field(15, "Type:", "Program Variable").field(15, "Unit:", v.unit)
+        .field(15, "Reference to:", PROGVAR_REF[v.reference] || ("[" + v.reference + "]"));
+    } else if (v.kind === "state") {
+      e.field(15, "Type:", STATE_TYPE[v.stateType] || ("[" + v.stateType + "]")).field(15, "Unit:", v.unit)
+        .field(15, "Relative Accuracy:", v.relAcc).field(15, "Absolute Accuracy:", v.absAcc);
+    } else {
+      e.field(15, "Type:", "[" + v.tag + " – not interpreted]").field(15, "Raw fields:", v.raw.slice(2).join(" | "));
+    }
+    return e.lines;
+  }
+
+  function processEntry(p) {
+    var e = new Entry(p.name);
+    e.field(15, "Description:", p.description);
+    if (p.kind === "dynamic") {
+      e.field(15, "Type:", "Dynamic Process").field(15, "Rate:", p.rate).field(15, "Stoichiometry:", "");
+      e.wrap(17, "Variable : Stoichiometric Coefficient", 19);
+      p.stoichiometry.forEach(function (s) { e.wrap(17, s.variable + " : " + s.coefficient, 19); });
+    } else {
+      e.field(15, "Type:", "[" + p.tag + " – not interpreted]").field(15, "Raw fields:", JSON.stringify(p.raw.slice(2)));
+    }
+    return e.lines;
+  }
+
+  function compartmentEntry(model, c) {
+    var e = new Entry(c.name);
+    e.field(15, "Description:", c.description);
+    if (c.kind !== "biofilm" && c.kind !== "mixed") {
+      e.field(15, "Type:", "[" + c.tag + " – not interpreted]").field(15, "Raw fields:", JSON.stringify(c.raw.slice(2)));
+      return e.lines;
+    }
+    e.field(15, "Type:", c.kind === "biofilm" ? "Biofilm Reactor Compartment" : "Mixed Reactor Compartment")
+      .field(15, "Compartment Index:", c.index)
+      .field(15, "Active Variables:", c.variables.join(", "))
+      .field(15, "Active Processes:", c.processes.join(", "))
+      .field(15, "Initial Conditions:", "");
+    if (c.inits.length) {
+      e.wrap(17, "Variable(Zone) : Initial Condition", 19);
+      c.inits.forEach(function (i) { e.wrap(17, i.variable + "(" + zoneName(model, c.name, i.zone) + ") : " + i.value, 19); });
+    }
+    e.field(15, "Inflow:", c.inflow).field(15, "Loadings:", "");
+    if (c.loadings.length) {
+      e.wrap(17, "Variable : Loading", 19);
+      c.loadings.forEach(function (l) { e.wrap(17, l.variable + " : " + l.value, 19); });
+    }
+    if (c.kind === "mixed") {
+      e.field(15, "Volume:", c.volume).field(15, "Accuracies:", "");
+      ["Rel. Acc. Q:", "Abs. Acc. Q:", "Rel. Acc. V:", "Abs. Acc. V:"].forEach(function (lab, i) {
+        e.field(17, lab, c.accuracies[i]);
+      });
+      return e.lines;
+    }
+    e.field(15, "Particulate Variables:", "");
+    c.particulate.forEach(function (p) {
+      e.wrap(17, p.variable + ":", 19);
+      e.field(19, "Density:", p.density).field(19, "Surf. Att. Coeff.:", p.surfAtt)
+        .field(19, "Surf. Det. Coeff.:", p.surfDet).field(19, "Vol. Att. Coeff.:", p.volAtt)
+        .field(19, "Vol. Det. Coeff.:", p.volDet).field(19, "Layer Resist.:", p.layerResist)
+        .field(19, "Pore Diffusivity:", p.poreDiff).field(19, "Matrix Diffusivity:", p.matrixDiff);
+    });
+    e.field(15, "Dissolved Variables:", "");
+    c.dissolved.forEach(function (d) {
+      e.wrap(17, d.variable + ":", 19);
+      e.field(19, "Layer Resist.:", d.layerResist).field(19, "Pore Diffusivity:", d.poreDiff);
+    });
+    var unconfined = c.confined === "FALSE";
+    e.field(15, "Reactor Type:", unconfined ? "unconfined" : "confined [label not verified]")
+      .field(15, unconfined ? "Bulk Volume:" : "Reactor Volume [not verified]:", c.volume1);
+    if (!unconfined) e.field(15, "Volume field 2 [not verified]:", c.volume2);
+    e.field(15, "Pore Volume:", c.flag15 === "FALSE" ? "liquid phase only" : "[" + c.flag15 + " – not verified]")
+      .field(15, "Biofilm Matrix:", c.flag16 === "FALSE" ? "rigid" : "[" + c.flag16 + " – not verified]")
+      .field(15, "Detach. Velocity:", c.detach).field(15, "Film Surface:", c.surface)
+      .field(15, "Rate of epsFl:", c.rateEpsFl)
+      .field(15, "Num. of Grid Pts:", c.gridPoints + (c.highRes === "FALSE" ? " (low resolution)" : " (high resolution)"))
+      .field(15, "Accuracies:", "");
+    ["Rel. Acc. Q:", "Abs. Acc. Q:", "Rel. Acc. V:", "Abs. Acc. V:", "Rel. Acc. Z:", "Abs. Acc. Z:",
+     "Rel. Acc. EPS:", "Abs. Acc. EPS:"].forEach(function (lab, i) { e.field(17, lab, c.accuracies[i]); });
+    return e.lines;
+  }
+
+  function linkEntry(model, l) {
+    var e = new Entry(l.name);
+    e.field(15, "Description:", l.description);
+    if (l.kind !== "diffusive") {
+      e.field(15, "Type:", "[" + l.tag + " – not interpreted]").field(15, "Raw fields:", JSON.stringify(l.raw.slice(2)));
+      return e.lines;
+    }
+    e.field(15, "Type:", "Diffusive Link").field(15, "Link Index:", l.index)
+      .field(15, "Compartment 1:", l.comp1).field(15, "Connection 1:", zoneName(model, l.comp1, l.conn1, "link"))
+      .field(15, "Compartment 2:", l.comp2).field(15, "Connection 2:", zoneName(model, l.comp2, l.conn2, "link"))
+      .field(15, "Exchange Coefficients:", "");
+    e.wrap(17, "Variable : Exch. Coeff., Conv. Fact. 1", 19);
+    l.exchange.forEach(function (x) { e.wrap(17, x.variable + " : " + x.coefficient + ", " + x.conversion, 19); });
+    return e.lines;
+  }
+
+  function calcEntry(c) {
+    var e = new Entry(c.name);
+    e.field(15, "Description:", c.description).field(15, "Calculation Number:", c.number)
+      .field(15, "Initial Time:", c.initialTime)
+      .field(15, "Initial State:", c.steady === "FALSE" ? "given, made consistent" : "[" + c.steady + " – not verified]");
+    c.steps.forEach(function (s) { e.field(15, "Step Size:", s.size).field(15, "Num. Steps:", s.number); });
+    var status = [];
+    status.push(c.simActive === "TRUE" ? "active for simulation" : "inactive for simulation [not verified]");
+    status.push(c.sensActive === "TRUE" ? "active for sensitivity analysis" : "inactive for sensitivity analysis [not verified]");
+    e.values(15, "Status:", status);
+    return e.lines;
+  }
+
+  function plotEntry(model, p) {
+    var e = new Entry(p.name);
+    e.field(15, "Description:", p.description)
+      .field(15, "Abscissa:", p.abscissa === "TIME" ? "Time" : p.abscissa === "SPACE" ? "Space" : "[" + p.abscissa + "]")
+      .field(15, "Title:", p.title).field(15, "Abscissa Label:", p.xLabel).field(15, "Ordinate Label:", p.yLabel)
+      .field(15, "Curves:", "");
+    e.wrap(17, "Type : Variable [CalcNum,Comp.,Zone,Time/Space]", 19);
+    p.curves.forEach(function (c) {
+      var type = c.type === "VAL" ? "Value" : "[" + c.type + "]";
+      var s = type + " : " + c.variable + " [" + c.calc + "," + c.compartment + "," +
+        zoneName(model, c.compartment, c.zone) + "," + c.at;
+      if (c.relSpace) { e.wrap(17, s + ",", 19); e.lines.push(sp(17) + "rel.space]"); }
+      else e.wrap(17, s + "]", 19);
+    });
+    return e.lines;
+  }
+
+  function numparLines(model) {
+    var n = model.numpar || [], o = model.options || [];
+    var col = 25, val = 50;
+    function row(first, label, value) {
+      var head = (first || "") + sp(col - (first || "").length) + label;
+      return head + sp(Math.max(1, val - head.length)) + value;
+    }
+    var fit = { SECANT: "secant", SIMPLEX: "simplex" }[o[1]] || "[" + o[1] + "]";
+    return [
+      row("Numerical Parameters:", "Maximum Int. Step Size:", n[1]),
+      row("", "Maximum Integrat. Order:", n[5]),
+      row("", "Number of Codiagonals:", n[2]),
+      row("", "Maximum Number of Steps:", n[6]),
+      DASHES,
+      row("", "Fit Method:", fit),
+      row("", "Max. Number of Iterat.:", o[2])
+    ];
+  }
+
+  function section(title, entries) {
+    var lines = [STARS, title, STARS];
+    entries.forEach(function (en, i) {
+      if (i) lines.push(DASHES);
+      lines.push.apply(lines, en);
+    });
+    lines.push(STARS);
+    return lines;
+  }
+
+  // Listing in the layout of AQUASIM 2.1g "Print" (.prn). Verified line by line
+  // against one printout (see tests); parts marked "[not verified]" are guesses.
+  function listing(model, dateText) {
+    var version = (model.header[0] || "AQUASIM") + " " + (model.header[1] || "");
+    var out = [STARS, "", version.trim() + " - Listing of System Definition", "", STARS, "",
+               "Date and time of listing:  " + (dateText || "(generated by the model viewer)"),
+               "", "", "", "", ""];
+    var blocks = [];
+    var vars = stableSort(model.variables.slice(), upperKey);
+    if (vars.length) blocks.push(section("Variables", vars.map(variableEntry)));
+    if (model.processes.length) blocks.push(section("Processes", model.processes.map(processEntry)));
+    if (model.compartments.length) blocks.push(section("Compartments", model.compartments.map(function (c) { return compartmentEntry(model, c); })));
+    if (model.links.length) blocks.push(section("Links", model.links.map(function (l) { return linkEntry(model, l); })));
+    if (model.calculations.length) blocks.push(section("Definitions of Calculations", model.calculations.map(calcEntry)));
+    if (model.plots.length) blocks.push(section("Plot Definitions", model.plots.map(function (p) { return plotEntry(model, p); })));
+    blocks.push(section("Calculation Parameters", [numparLines(model)]));
+    blocks.forEach(function (b, i) {
+      out.push.apply(out, b);
+      out.push("", "", "", "", "");
+    });
+    out.splice(out.length - 2, 2); // the printout ends with three empty lines
+    return out.join("\n");
+  }
+
+  // Compare a generated listing with an AQUASIM printout; the date line is ignored.
+  function compareListing(generated, printout) {
+    function norm(t) {
+      return t.replace(/\r/g, "").split("\n").map(function (l) {
+        return /^Date and time of listing:/.test(l) ? "Date and time of listing:" : l;
+      });
+    }
+    var a = norm(generated), b = norm(printout);
+    while (a.length && a[a.length - 1] === "") a.pop();
+    while (b.length && b[b.length - 1] === "") b.pop();
+    var diffs = [];
+    for (var i = 0; i < Math.max(a.length, b.length); i++) {
+      if (a[i] !== b[i]) diffs.push({ line: i + 1, viewer: a[i], aquasim: b[i] });
+    }
+    return { equal: diffs.length === 0, linesViewer: a.length, linesAquasim: b.length, diffs: diffs };
+  }
+
+
+  // ------------------------------------------------------- reference values
+
+  // Minimal CSV reader: quotes, ";" or "," as separator (from the header), BOM.
+  function parseCsv(text) {
+    text = String(text).replace(/^﻿/, "");
+    var first = text.split(/\r?\n/, 1)[0];
+    var sep = (first.split(";").length >= first.split(",").length) ? ";" : ",";
+    var rows = [], row = [], cell = "", q = false;
+    for (var i = 0; i < text.length; i++) {
+      var ch = text[i];
+      if (q) {
+        if (ch === '"') { if (text[i + 1] === '"') { cell += '"'; i++; } else q = false; }
+        else cell += ch;
+      } else if (ch === '"') q = true;
+      else if (ch === sep) { row.push(cell); cell = ""; }
+      else if (ch === "\n" || ch === "\r") {
+        if (ch === "\r" && text[i + 1] === "\n") i++;
+        row.push(cell); cell = "";
+        if (row.length > 1 || row[0] !== "") rows.push(row);
+        row = [];
+      } else cell += ch;
+    }
+    if (cell !== "" || row.length) { row.push(cell); rows.push(row); }
+    var head = (rows.shift() || []).map(function (h) { return h.trim(); });
+    return { header: head, rows: rows.map(function (r) {
+      var o = {}; head.forEach(function (h, k) { o[h] = (r[k] || "").trim(); }); return o; }) };
+  }
+
+  function entry(o) {
+    return { value: o.value || "", unit: o.unit || "", source: o.source || "", locator: o.locator || "",
+             status: o.status || "", temperature: o.temperature || "", symbol: o.symbol || "", note: o.note || "",
+             basis: o.basis || "" };
+  }
+
+  // Reads a file with reference values. Three layouts are recognised:
+  //  long:  dataset;parameter;value;unit;source;locator;status;temperature_C;symbol_in_source;note
+  //  set:   parameter-set tables (model_id;...;symbol_std;...;value;unit;...)
+  //  wide:  one row per parameter, one "<dataset>_wert" column per dataset (origin tables)
+  // "parameter" is the name in the AQUASIM model, or "@key" for a compartment setting.
+  function readReferences(text, fileName) {
+    var csv = parseCsv(text), h = csv.header, sets = {}, order = [], warnings = [];
+    function put(ds, param, e) {
+      if (!param || e.value === "") return;
+      if (!sets[ds]) { sets[ds] = {}; order.push(ds); }
+      if (sets[ds][param]) warnings.push(fileName + ": " + ds + " has " + param + " more than once; first value kept.");
+      else sets[ds][param] = e;
+    }
+    var has = function (c) { return h.indexOf(c) >= 0; };
+    var format;
+    if (has("dataset") && has("parameter") && has("value")) {
+      format = "long";
+      csv.rows.forEach(function (r) {
+        put(r.dataset, r.parameter, entry({ value: r.value, unit: r.unit, source: r.source, locator: r.locator,
+          status: r.status, temperature: r.temperature_C, symbol: r.symbol_in_source, note: r.note, basis: r.process_basis }));
+      });
+    } else if (has("model_id") && has("value") && (has("symbol_std") || has("symbol_model"))) {
+      format = "set";
+      csv.rows.forEach(function (r) {
+        var name = r.symbol_std || r.symbol_model;
+        put(r.model_id, name, entry({ value: r.value, unit: r.unit, source: r.source, locator: r.locator,
+          status: r.check_status, temperature: r.temperature_C, symbol: r.symbol_model, note: r.remark, basis: r.process_basis }));
+      });
+    } else if (has("parameter") && h.some(function (c) { return /^.+_wert$/.test(c); })) {
+      format = "wide";
+      var names = h.filter(function (c) { return /^.+_wert$/.test(c); }).map(function (c) { return c.slice(0, -5); });
+      csv.rows.forEach(function (r) {
+        names.forEach(function (n) {
+          put(n, r.parameter, entry({ value: r[n + "_wert"], unit: r[n + "_einheit"] || "", symbol: r[n + "_symbol"] || "",
+            source: n, locator: r[n + "_fundstelle"] || (r[n + "_zeile"] ? "line " + r[n + "_zeile"] : ""),
+            status: r.check_status || r.pruefung_ken || "", note: r.note || r.anmerkung || "" }));
+        });
+      });
+    } else {
+      throw new Error(fileName + ": columns not recognised. Expected dataset;parameter;value;unit;… (see docs/model_viewer.md).");
+    }
+    return { file: fileName, format: format, warnings: warnings,
+             datasets: order.map(function (n) { return { name: n, entries: sets[n] }; }) };
+  }
+
+  function toNumber(v) {
+    var s = String(v == null ? "" : v).trim();
+    if (!/^[+-]?(\d+([.,]\d*)?|[.,]\d+)([eE][+-]?\d+)?$/.test(s)) return null;
+    return Number(s.replace(",", "."));
+  }
+  // Units are compared as products of factors, without conversion of values.
+  // "mg/L", "g/m3" and "g m-3" are the same; "gCOD(B) gN(S)-1" and "g COD/g N"
+  // are the same (bracketed qualifiers are dropped); "g COD" and "g O2" differ.
+  // Only units whose scale factor is exactly 1 count as equal.
+  var UNIT_BASE = { g: ["g", 1], mg: ["g", 1e-3], ug: ["g", 1e-6], kg: ["g", 1e3],
+    m: ["m", 1], cm: ["m", 1e-2], mm: ["m", 1e-3], um: ["m", 1e-6],
+    l: ["m", 0.1, 3], ml: ["m", 0.01, 3],
+    d: ["d", 1], h: ["d", 1 / 24], min: ["d", 1 / 1440], s: ["d", 1 / 86400],
+    mol: ["mol", 1], mmol: ["mol", 1e-3], k: ["K", 1], j: ["J", 1], pa: ["Pa", 1] };
+  var DIMENSIONLESS = /^(-|–|unitless|dimensionless|none|1|%)?$/i;
+  function parseUnit(u) {
+    var text = String(u || "").trim();
+    if (DIMENSIONLESS.test(text)) return { dims: {}, scale: text === "%" ? 0.01 : 1 };
+    text = text.replace(/µ/g, "u").replace(/\([^()]*\)/g, "")         // drop qualifiers like (B), (S)
+      .replace(/([A-Za-z])-(?=[A-Za-z])/g, "$1 ")                         // g-COD -> g COD
+      .replace(/[·*.]/g, " ").replace(/\^/g, "")
+      .replace(/\b(kg|mg|ug|g|mmol|mol)\s+(?=[A-Z])/g, "$1");               // "g COD-1" -> "gCOD-1"
+    var parts = text.split("/"), dims = {}, scale = 1;
+    if (parts.length > 2) return null;
+    function addBase(word, exp) {
+      var base = UNIT_BASE[word.toLowerCase()];
+      if (!base) return false;
+      var per = base[2] || 1;
+      dims[base[0]] = (dims[base[0]] || 0) + exp * per;
+      scale *= Math.pow(base[1], exp * per);
+      return true;
+    }
+    function addDim(name, exp) { var k = "#" + name.toUpperCase(); dims[k] = (dims[k] || 0) + exp; return true; }
+    function addTok(tok, sign) {
+      if (!tok || tok === "1") return true;
+      // unit with exponent (m-3, d-1, m2), or prefixed substance (gCOD, mgN-1, gO2)
+      var m = tok.match(/^([A-Za-z]+)(-?\d+)?$/);
+      if (m && UNIT_BASE[m[1].toLowerCase()]) return addBase(m[1], (m[2] ? Number(m[2]) : 1) * sign);
+      var pm = tok.match(/^(kg|mg|ug|g|mmol|mol)([A-Z][A-Za-z]*\d*?)(-\d+)?$/);
+      if (pm) { var e = (pm[3] ? Number(pm[3]) : 1) * sign; return addBase(pm[1], e) && addDim(pm[2], e); }
+      var sm = tok.match(/^([A-Za-z][A-Za-z0-9]*?)(-\d+)?$/);
+      if (sm) return addDim(sm[1], (sm[2] ? Number(sm[2]) : 1) * sign); // substance such as COD, N, O2, NH4
+      return false;
+    }
+    for (var k = 0; k < parts.length; k++) {
+      var toks = parts[k].trim().split(/\s+/);
+      for (var t = 0; t < toks.length; t++) if (!addTok(toks[t], k === 0 ? 1 : -1)) return null;
+    }
+    Object.keys(dims).forEach(function (d) { if (dims[d] === 0) delete dims[d]; });
+    // a substance only next to a mass/amount cancels with itself, e.g. gCOD gCOD-1
+    return { dims: dims, scale: scale };
+  }
+  function sameUnit(a, b) {
+    var x = parseUnit(a), y = parseUnit(b);
+    if (!x || !y) return unitKey(a) === unitKey(b);
+    var keys = Object.keys(x.dims).concat(Object.keys(y.dims));
+    if (keys.some(function (k) { return (x.dims[k] || 0) !== (y.dims[k] || 0); })) return false;
+    return Math.abs(x.scale / y.scale - 1) < 1e-12;
+  }
+  function unitKey(u) {
+    return String(u || "").toLowerCase().replace(/µ/g, "u").replace(/[\s.\-·*^()]/g, "").replace(/^(unitless|dimensionless|none)$/, "");
+  }
+
+  // Compartment settings that can be compared with reference values ("@key").
+  function settings(model) {
+    var consts = {};
+    model.variables.forEach(function (v) { if (v.kind === "constant") consts[v.name] = v; });
+    function resolve(expr) {
+      var e = String(expr == null ? "" : expr).trim();
+      if (consts[e]) return { value: consts[e].value, unit: consts[e].unit, via: e };
+      return { value: e, unit: "", via: "" };
+    }
+    var out = [];
+    function add(key, label, comp, expr, plainUnit, variable) {
+      var r = resolve(expr);
+      out.push({ key: key, label: label, compartment: comp, variable: variable || "", value: r.value, unit: r.unit || plainUnit || "", via: r.via });
+    }
+    model.compartments.forEach(function (c) {
+      if (c.kind !== "biofilm") return;
+      add("@grid_points", "Number of grid points", c.name, c.gridPoints, "-");
+      add(c.confined === "FALSE" ? "@bulk_volume" : "@reactor_volume", c.confined === "FALSE" ? "Bulk volume" : "Volume (not verified)", c.name, c.volume1);
+      add("@film_surface", "Film surface", c.name, c.surface);
+      add("@detachment_velocity", "Detachment velocity", c.name, c.detach);
+      add("@rate_epsfl", "Rate of epsFl", c.name, c.rateEpsFl);
+      c.inits.forEach(function (i) { if (i.variable === "L_f" && i.zone === "1") add("@initial_film_thickness", "Initial biofilm thickness", c.name, i.value); });
+      c.particulate.forEach(function (p) {
+        add("@density", "Density of " + p.variable, c.name, p.density, "", p.variable);
+        add("@surf_att", "Surf. attachment coeff. of " + p.variable, c.name, p.surfAtt, "", p.variable);
+        add("@surf_det", "Surf. detachment coeff. of " + p.variable, c.name, p.surfDet, "", p.variable);
+        add("@vol_att", "Vol. attachment coeff. of " + p.variable, c.name, p.volAtt, "", p.variable);
+        add("@vol_det", "Vol. detachment coeff. of " + p.variable, c.name, p.volDet, "", p.variable);
+      });
+    });
+    return out;
+  }
+
+  // relation: equal | differs | unit (units differ) | text (not numeric) | none (not in dataset)
+  function relate(modelValue, modelUnit, e) {
+    if (!e) return { relation: "none" };
+    var a = toNumber(modelValue), b = toNumber(e.value);
+    var unitDiff = e.unit !== "" && modelUnit !== "" && !sameUnit(e.unit, modelUnit);
+    if (a === null || b === null) return { relation: String(modelValue).trim() === String(e.value).trim() && !unitDiff ? "equal" : "text" };
+    var same = Math.abs(a - b) <= 1e-9 * Math.max(Math.abs(a), Math.abs(b));
+    var ratio = b !== 0 ? a / b : null;
+    if (unitDiff) return { relation: "unit", ratio: ratio, numericEqual: same };
+    return { relation: same ? "equal" : "differs", ratio: ratio };
+  }
+
+  function compareReferences(model, datasets) {
+    var params = model.variables.filter(function (v) { return v.kind === "constant"; })
+      .slice().sort(function (a, b) { var x = a.name.toUpperCase(), y = b.name.toUpperCase(); return x < y ? -1 : x > y ? 1 : 0; });
+    function cells(name, value, unit, variable) {
+      return datasets.map(function (d) {
+        var e = (variable && d.entries[name + "|" + variable]) || d.entries[name];
+        var r = relate(value, unit, e);
+        r.dataset = d.name; r.entry = e || null;
+        return r;
+      });
+    }
+    var rows = params.map(function (v) {
+      var c = cells(v.name, v.value, v.unit);
+      return { name: v.name, description: v.description, value: v.value, unit: v.unit, cells: c,
+               equalIn: c.filter(function (x) { return x.relation === "equal"; }).map(function (x) { return x.dataset; }) };
+    });
+    var settingRows = settings(model).map(function (s) {
+      var c = cells(s.key, s.value, s.unit, s.variable);
+      return { name: s.key, label: s.label, compartment: s.compartment, variable: s.variable, via: s.via, value: s.value, unit: s.unit, cells: c,
+               equalIn: c.filter(function (x) { return x.relation === "equal"; }).map(function (x) { return x.dataset; }) };
+    });
+    var known = {};
+    params.forEach(function (v) { known[v.name] = true; });
+    settingRows.forEach(function (s) { known[s.name] = true; if (s.variable) known[s.name + "|" + s.variable] = true; });
+    var summary = datasets.map(function (d, k) {
+      var all = rows.concat(settingRows).map(function (r) { return r.cells[k]; });
+      var count = function (rel) { return all.filter(function (x) { return x.relation === rel; }).length; };
+      return { dataset: d.name, entries: Object.keys(d.entries).length,
+               matched: all.filter(function (x) { return x.relation !== "none"; }).length,
+               equal: count("equal"), differs: count("differs"), unit: count("unit"), text: count("text"),
+               notInModel: Object.keys(d.entries).filter(function (p) { return !known[p]; }) };
+    });
+    return { parameters: rows, settings: settingRows, summary: summary };
+  }
+
+  // ------------------------------------------------------------- categories
+
+  // Category vocabulary: the param_class values of the parameter-set tables in
+  // a controlled vocabulary of parameter classes (max_growth, decay, …), grouped into main categories.
+  var CATEGORIES = [
+    { key: "kinetics", label: "Kinetics", classes: ["max_growth", "decay", "hydrolysis", "half_saturation", "inhibition", "correction"] },
+    { key: "stoichiometry", label: "Stoichiometry and composition", classes: ["yield", "fraction", "stoichiometry"] },
+    { key: "biofilm", label: "Biofilm", classes: ["density", "thickness", "initial_fraction", "detachment", "volume_fraction", "biofilm"] },
+    { key: "transport", label: "Transport", classes: ["diffusivity", "boundary_layer", "mass_transfer", "transport"] },
+    { key: "operation", label: "Operation and boundary conditions", classes: ["influent", "flow", "geometry", "operation"] },
+    { key: "temperature", label: "Temperature, pH and physical constants", classes: ["temperature", "ph", "physical"] },
+    { key: "diagnostic", label: "Diagnostic and output variables", classes: ["rate", "output"] },
+    { key: "structure", label: "Model structure (switches)", classes: ["structure"] },
+    { key: "state", label: "State variables", classes: ["dissolved", "particulate", "state"] },
+    { key: "program", label: "Program variables", classes: ["program"] },
+    { key: "other", label: "Other", classes: ["other"] }
+  ];
+  var CLASS_TO_CAT = {};
+  CATEGORIES.forEach(function (c, i) { c.order = i; c.classes.forEach(function (k) { CLASS_TO_CAT[k] = c; }); });
+  var GROUP_ORDER = ["H", "AOB", "NOB", "AnAOB", "all", ""];
+  var CLASS_LABEL = { max_growth: "maximum growth rate", decay: "decay rate", hydrolysis: "hydrolysis",
+    half_saturation: "half-saturation constant", inhibition: "inhibition constant", correction: "correction factor",
+    yield: "yield", fraction: "fraction", stoichiometry: "stoichiometric content", density: "density",
+    thickness: "thickness", initial_fraction: "initial volume fraction", detachment: "detachment",
+    volume_fraction: "volume fraction", biofilm: "biofilm", diffusivity: "diffusivity", boundary_layer: "boundary layer",
+    mass_transfer: "mass transfer", transport: "transport", influent: "influent", flow: "flow", geometry: "geometry",
+    operation: "operation", temperature: "temperature", ph: "pH", physical: "physical constant", rate: "rate (diagnostic)",
+    output: "output", structure: "switch / model form", dissolved: "dissolved", particulate: "particulate", state: "state", program: "program", other: "other" };
+
+  // Variables that shift amount and location of the non-active fraction
+  // (feature across categories).
+  var INERT_RELEVANT = [/^f_i$/, /^f_I$/, /^f_E$/, /^b_/, /^k_H$/, /^K_X$/, /^eta_Hyd$/, /^rho_X_I$/, /^rho_X_S$/,
+    /^L_f_max$/, /^detach$/, /^n_det$/, /^X_I$/, /^X_S$/, /^eps_X_I(_in|_ini)?$/, /^eps_X_S(_in|_ini)?$/];
+  function inertRelevant(name) { return INERT_RELEVANT.some(function (re) { return re.test(name); }); }
+
+  // Roles of a constant in expressions: K/(K+S) = inhibition, S/(K+S) = saturation.
+  function roles(model, name) {
+    var inh = [], sat = [];
+    var esc = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    var reInh = new RegExp("\\b" + esc + "\\s*/\\s*\\(\\s*" + esc + "\\s*\\+");
+    var reSat = new RegExp("/\\s*\\(\\s*" + esc + "\\s*\\+|/\\s*\\([^()]*\\+\\s*" + esc + "\\s*\\)");
+    function look(where, expr) {
+      if (!expr) return;
+      if (reInh.test(expr)) inh.push(where);
+      else if (reSat.test(expr)) sat.push(where);
+    }
+    model.processes.forEach(function (p) { look(p.name, p.rate); });
+    model.variables.forEach(function (v) { if (v.kind === "formula") look(v.name, v.expression); });
+    return { inhibition: inh, saturation: sat };
+  }
+
+  // Process basis of the decay in the model, from the stoichiometry of the
+  // processes whose rate uses a decay constant b_*: X_S produced -> DR
+  // (death-regeneration); electron acceptor consumed -> ER (endogenous respiration).
+  function decayBasis(model) {
+    var out = [];
+    model.processes.forEach(function (p) {
+      if (p.kind !== "dynamic" || !/\bb_\w+/.test(p.rate || "")) return;
+      var st = {};
+      p.stoichiometry.forEach(function (s) { st[s.variable] = s.coefficient; });
+      var producesXS = Object.keys(st).some(function (v) { return /^X_S$/.test(v) && !/^\s*-/.test(st[v]); });
+      var usesAcceptor = Object.keys(st).some(function (v) { return /^S_(O2|O|NO2|NO3|NOx)$/.test(v) && /^\s*-/.test(st[v]); });
+      out.push({ process: p.name, basis: producesXS ? "DR" : usesAcceptor ? "ER" : "unknown" });
+    });
+    var kinds = {};
+    out.forEach(function (o) { kinds[o.basis] = true; });
+    var k = Object.keys(kinds);
+    return { processes: out, basis: k.length === 1 ? k[0] : k.length ? "mixed" : "none" };
+  }
+
+  function organismGroup(name, desc) {
+    if (!/_/.test(name)) return "";
+    var m = String(name).match(/(?:^|_)(AnAOB|AMX|AOB|NOB|H|OHO|AN)(?:_|$|in$)/);
+    if (!m) m = String(name).match(/_(AnAOB|AOB|NOB|H)(?:_\w+)?$/);
+    var g = m ? m[1] : "";
+    if (g === "AMX" || g === "AN") g = "AnAOB";
+    if (g === "OHO") g = "H";
+    if (!g && /\bheterotroph/i.test(desc || "")) g = "H";
+    return g;
+  }
+
+  // Rules by name, unit and description. Returns a param_class value.
+  function classify(v, ctx) {
+    var n = v.name, d = (v.description || "").toLowerCase(), u = (v.unit || "").trim();
+    if (v.kind === "program") return "program";
+    if (v.kind === "state") return ctx.particulate[n] ? "particulate" : "dissolved";
+    if (ctx.temperature[n]) return "temperature";
+    if (ctx.ph[n]) return "ph";
+    if (v.kind === "formula") {
+      if (/^eps_/.test(n)) return "volume_fraction";
+      if (/^(gr|r|rate)_/i.test(n) || /growth rate|rate of/.test(d)) return ctx.usedInModel[n] ? "other" : "rate";
+      if (/detach/i.test(n) || /detach/.test(d)) return "detachment";
+      if (/henry/.test(d)) return "physical";
+      if (/_in(_[a-z])?$/.test(n) || /influent|inflow/.test(d)) return "influent";
+      if (/^L_?f$/i.test(n) || /thickness/.test(d)) return "thickness";
+      return ctx.usedInModel[n] ? "other" : "output";
+    }
+    // constants
+    if (/^n_det$|detachment exponent/i.test(n + " " + d)) return "detachment";
+    if (/_form$|_switch$|^sw_|switch/i.test(n + " " + d)) return "structure";
+    if (/^(mue?|mu_max|mumax)_/i.test(n) || /max(imum)?\.? specific growth/.test(d)) return "max_growth";
+    if (/^b_/.test(n) || /\bdecay\b/.test(d)) return "decay";
+    if (/^k_?h$|^k_hyd|^K_X$/i.test(n) || /hydroly/.test(d)) return "hydrolysis";
+    if (/^K_/.test(n) && /inhibit/.test(d)) return "inhibition";
+    if (/^K_?i/i.test(n) && /inhibit/.test(d)) return "inhibition";
+    if (/^K_/.test(n) && /saturation|affinity/.test(d)) return "half_saturation";
+    if (/^eta_/.test(n) || /correction|reduction factor/.test(d)) return "correction";
+    if (/^Y_/.test(n) || /\byield\b/.test(d)) return "yield";
+    if (/^i_/.test(n) || /content in|content of/.test(d)) return "stoichiometry";
+    if (/^f_/.test(n) && /fraction/.test(d)) return "fraction";
+    if (/^rho_/.test(n) || /densit/.test(d)) return "density";
+    if (/^eps_.*_in/.test(n) || /init?ial fraction/.test(d)) return "initial_fraction";
+    if (/^L_?f/i.test(n) || /biofilm thickness/.test(d)) return "thickness";
+    if (/^D_/.test(n) || /diffusivit/.test(d)) return "diffusivity";
+    if (/^L_L$/.test(n) || /boundary layer/.test(d)) return "boundary_layer";
+    if (/^k_?(tot|L|La)$/i.test(n) || /mass transfer/.test(d)) return "mass_transfer";
+    if (/^P_|pressure/.test(n + " " + d)) return "physical";
+    if (/gas constant|gaskonstante|henry/.test(d)) return "physical";
+    if (/^(Q|G)_in$|^Q_/.test(n) || /flow( |$)|inflow rate/.test(d)) return "flow";
+    if (/^bulk_|set ?point/i.test(n + " " + d)) return "operation";
+    if (/_in$/.test(n) || /influent|concentration in the inflow/.test(d)) return "influent";
+    if (/^A_|^V_/.test(n) || /surface area|volume/.test(d)) return "geometry";
+    if (/^P_|pressure/.test(n + " " + d)) return "physical";
+    if (/gas constant|henry/.test(d)) return "physical";
+    if (/^f$/.test(n) && /diffusivit/.test(d)) return "diffusivity";
+    return "other";
+  }
+
+  // Temperature and pH: which variables are temperature or pH, and what depends on them.
+  function findTemperature(model) {
+    var t = {}, ph = {};
+    model.variables.forEach(function (v) {
+      var n = v.name, d = (v.description || "").toLowerCase(), u = (v.unit || "").trim();
+      if (v.kind === "program") return;
+      if (/^(T|Temp|temp|T_\w*|theta\w*)$/.test(n) && (/^(K|°C|degC|C)$/.test(u) || /temperat/.test(d) || /^theta/.test(n)) ||
+          /\btemperature\b/.test(d) && v.kind !== "state") t[n] = true;
+      if (/^pH(_\w*)?$/i.test(n) || /\bph\b/.test(d)) ph[n] = true;
+    });
+    return { temperature: t, ph: ph };
+  }
+
+  function downstream(graph, starts) {
+    var seen = {}, stack = starts.slice();
+    starts.forEach(function (s) { seen[s] = true; });
+    while (stack.length) {
+      var cur = stack.pop();
+      graph.edges.forEach(function (e) { if (e.from === cur && !seen[e.to]) { seen[e.to] = true; stack.push(e.to); } });
+    }
+    starts.forEach(function (s) { delete seen[s]; });
+    return seen;
+  }
+
+  // Full description of each variable: category, class, organism group,
+  // temperature / pH dependence. One sort order for all tabs.
+  function describe(model, graph) {
+    var tp = findTemperature(model);
+    var particulate = {};
+    model.compartments.forEach(function (c) { (c.particulate || []).forEach(function (p) { particulate[p.variable] = true; }); });
+    var usedInModel = {};
+    graph.edges.forEach(function (e) {
+      if (e.from.indexOf("var:") === 0 && e.role !== "active-variable") usedInModel[e.from.slice(4)] = true;
+    });
+    var tDown = downstream(graph, Object.keys(tp.temperature).map(function (n) { return "var:" + n; }));
+    var pDown = downstream(graph, Object.keys(tp.ph).map(function (n) { return "var:" + n; }));
+    // a parameter is "used with T" if it feeds a node that depends on T
+    var feeds = {};
+    graph.edges.forEach(function (e) { if (e.from.indexOf("var:") === 0) (feeds[e.from.slice(4)] = feeds[e.from.slice(4)] || []).push(e.to); });
+    var ctx = { temperature: tp.temperature, ph: tp.ph, particulate: particulate, usedInModel: usedInModel };
+    var info = {};
+    model.variables.forEach(function (v) {
+      var cls = classify(v, ctx), cat = CLASS_TO_CAT[cls] || CLASS_TO_CAT.other;
+      var targets = feeds[v.name] || [];
+      info[v.name] = {
+        name: v.name, kind: v.kind, cls: cls, classLabel: CLASS_LABEL[cls] || cls,
+        category: cat.key, categoryLabel: cat.label, categoryOrder: cat.order,
+        group: organismGroup(v.name, v.description),
+        isTemperature: !!tp.temperature[v.name], isPH: !!tp.ph[v.name],
+        dependsOnT: !!tDown["var:" + v.name], dependsOnPH: !!pDown["var:" + v.name],
+        usedWithT: targets.filter(function (t) { return /^(var|proc):/.test(t) && tDown[t]; })
+          .map(function (t) { return t.replace(/^\w+:/, ""); }),
+        inertRelevant: inertRelevant(v.name),
+        roles: v.kind === "constant" && /^K_|^K[A-Z]/.test(v.name) ? roles(model, v.name) : null,
+        usedWithPH: targets.filter(function (t) { return /^(var|proc):/.test(t) && pDown[t]; }).map(function (t) { return t.replace(/^\w+:/, ""); })
+      };
+    });
+    var procT = {}, procPH = {};
+    model.processes.forEach(function (p) { procT[p.name] = !!tDown["proc:" + p.name]; procPH[p.name] = !!pDown["proc:" + p.name]; });
+    return { variables: info, processesT: procT, processesPH: procPH, decayBasis: decayBasis(model),
+             temperatureVars: Object.keys(tp.temperature), phVars: Object.keys(tp.ph),
+             tDependent: Object.keys(tDown).map(function (k) { return k.replace(/^\w+:/, ""); }),
+             phDependent: Object.keys(pDown).map(function (k) { return k.replace(/^\w+:/, ""); }) };
+  }
+
+  // One comparator for every list of variables: category, class, organism group, name.
+  function variableOrder(desc) {
+    return function (a, b) {
+      var x = desc.variables[a.name || a], y = desc.variables[b.name || b];
+      if (!x || !y) return 0;
+      var ca = CATEGORIES[x.categoryOrder].classes, cb = CATEGORIES[y.categoryOrder].classes;
+      return (x.categoryOrder - y.categoryOrder) ||
+        (ca.indexOf(x.cls) - cb.indexOf(y.cls)) ||
+        (GROUP_ORDER.indexOf(x.group) - GROUP_ORDER.indexOf(y.group)) ||
+        (x.name.toUpperCase() < y.name.toUpperCase() ? -1 : x.name.toUpperCase() > y.name.toUpperCase() ? 1 : 0);
+    };
+  }
+
+  // Temperature (in °C) of the model, if a temperature constant exists.
+  function modelTemperature(model, desc) {
+    var out = [];
+    desc.temperatureVars.forEach(function (n) {
+      var v = model.variables.filter(function (x) { return x.name === n; })[0];
+      if (!v || v.kind !== "constant") return;
+      var val = Number(v.value), u = (v.unit || "").trim();
+      var c = /^K$/.test(u) ? val - 273.15 : /°C|degC|^C$/.test(u) ? val : (val > 200 ? val - 273.15 : null);
+      out.push({ name: n, value: v.value, unit: u, celsius: c == null ? null : Math.round(c * 100) / 100 });
+    });
+    return out;
+  }
+
+  // Arrhenius coefficient of a reference value: a theta entry of the same data set
+  // (Sumo: symbol θµ,OHO for µOHO) or "theta 1.072" in the note (BioWin).
+  function referenceTheta(dataset, entry) {
+    if (!entry) return null;
+    var m = String(entry.note || "").match(/(?:Arrhenius )?theta\s*(?:=\s*)?([0-9.]+)/i);
+    if (m) return m[1];
+    var sym = String(entry.symbol || "");
+    var sm = sym.match(/^(µ|mu|b|q|k)([A-Z].*)$/i);
+    if (!sm) return null;
+    var want = ("θ" + sm[1] + "," + sm[2]).toLowerCase().replace(/,(as|sidestream)$/, "");
+    var hit = null;
+    Object.keys(dataset.entries).some(function (k) {
+      var e = dataset.entries[k];
+      if (String(e.symbol || "").toLowerCase() === want) { hit = e.value; return true; }
+      return false;
+    });
+    return hit;
+  }
+
+  // ================================================================ writing
+
+  // Serialise the brace tree again: one leaf = "{text}", one list = "{...}",
+  // body wrapped into lines of 62 characters as AQUASIM writes it.
+  var LINE = 62;
+  function groupText(node) {
+    return Array.isArray(node) ? "{" + node.map(groupText).join("") + "}" : "{" + node + "}";
+  }
+  function serialize(model) {
+    var body = model.tree.map(groupText).join("");
+    var eol = model.eol || "\r\n", lines = [];
+    for (var i = 0; i < body.length; i += LINE) lines.push(body.slice(i, i + LINE));
+    var head = model.rawHeader != null ? model.rawHeader : eol + "AQUASIM" + eol + "Version 2.1g (win/mfc)" + eol + eol;
+    return head + lines.join(eol) + eol;
+  }
+
+  // An empty system of AQUASIM 2.1g (sections and options as in examples/models/decay_0D.aqu).
+  var BLANK_BODY = "{AQUASYS}{{OPTIONS}{{3}{SECANT}{100}{FALSE}}{VARSYS}{}{PROCSYS}{}{COMPSYS}{}{LINKSYS}{}" +
+    "{CALCSYS}{}{FITSYS}{}{NUMPAR}{{2}{1}{1000}{0}{TRUE}{5}{1000}{0.005}}{PLOTSYS}{{PLOTLISOPT}{{1}{4}{TAB}}" +
+    "{PLOTFILOPT}{{2}{A4}{TRUE}{1}{1}{1}{1}{2.5}{2}{4}{10}{8}{8}{8}{TRUE}{TRUE}{FALSE}}{PLOTSCROPT}" +
+    "{{1}{600}{400}{25}{25}{25}{25}{50}{20}{14}{10}{12}}}{STATESYS}{}}";
+  function blankText() {
+    var eol = "\r\n", lines = [];
+    for (var i = 0; i < BLANK_BODY.length; i += LINE) lines.push(BLANK_BODY.slice(i, i + LINE));
+    return eol + "AQUASIM" + eol + "Version 2.1g (win/mfc)" + eol + eol + lines.join(eol) + eol;
+  }
+
+  // ================================================================ editing
+
+  var SECTION = { variable: "VARSYS", process: "PROCSYS", compartment: "COMPSYS", link: "LINKSYS", calc: "CALCSYS", plot: "PLOTSYS" };
+  var RESERVED = KEYWORDS.concat(["TRUE", "FALSE", "VOL", "VAL", "SOL", "TIME", "SPACE"]);
+  var NAME_RE = /^[A-Za-z][A-Za-z0-9_]*$/;
+
+  function clone(x) { return JSON.parse(JSON.stringify(x)); }
+  function sectionList(tree, tag, create) {
+    var sys = tree[1];
+    for (var i = 0; i + 1 < sys.length; i += 2) {
+      if (sys[i] === tag) {
+        if (!Array.isArray(sys[i + 1])) { if (!create) return []; sys[i + 1] = []; }
+        return sys[i + 1];
+      }
+    }
+    throw new Error("Section " + tag + " not found in the file.");
+  }
+  function findObject(tree, kind, name) {
+    var list = sectionList(tree, SECTION[kind], false);
+    for (var i = 0; i + 1 < list.length; i += 2) {
+      if (Array.isArray(list[i + 1]) && list[i + 1][1] === name) return { list: list, index: i, tag: list[i], fields: list[i + 1] };
+    }
+    return null;
+  }
+  function need(tree, kind, name) {
+    var o = findObject(tree, kind, name);
+    if (!o) throw new Error("No " + kind + " named " + name + ".");
+    return o;
+  }
+  function asList(fields, i) { if (!Array.isArray(fields[i])) fields[i] = []; return fields[i]; }
+  function flag(v) { return v === true || v === "TRUE" || v === "true" || v === 1 ? "TRUE" : "FALSE"; }
+  function text(v, what) {
+    var s = String(v == null ? "" : v);
+    if (/[{}]/.test(s)) throw new Error((what || "Text") + " must not contain { or }.");
+    if (/[\r\n]/.test(s)) throw new Error((what || "Text") + " must be one line.");
+    return s;
+  }
+  function number(v, what) {
+    var s = text(v, what).trim();
+    if (!/^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/.test(s)) throw new Error((what || "Value") + " must be a number (decimal point): " + s);
+    return aquNumber(s);
+  }
+  // Numbers as AQUASIM 2.1g writes and prints them (C %g style, Windows three-digit exponent):
+  // 3.0 -> 3, 0.00002 -> 2e-005, 1000000 -> 1000000. Checked against printouts (checked 2026-12-15:
+  // "3.0" entered, AQUASIM printed "3"); the number of significant digits beyond 6 is not verified.
+  function aquNumber(s) {
+    var x = Number(s);
+    if (!isFinite(x)) throw new Error("Not a finite number: " + s);
+    if (x === 0) return "0";
+    var e = Number(x.toExponential().split("e")[1]);
+    function trim(m) { return m.indexOf(".") >= 0 ? m.replace(/0+$/, "").replace(/\.$/, "") : m; }
+    if (e < -4 || e >= 15) {
+      var parts = x.toExponential(14).split("e");
+      var ex = Number(parts[1]);
+      return trim(parts[0]) + "e" + (ex < 0 ? "-" : "+") + ("00" + Math.abs(ex)).slice(-3);
+    }
+    return trim(x.toPrecision(15));
+  }
+  function checkName(tree, kind, name) {
+    if (!NAME_RE.test(name)) throw new Error("Invalid name '" + name + "': letters, digits and _ only, starting with a letter.");
+    if (RESERVED.some(function (r) { return r.toLowerCase() === name.toLowerCase(); })) throw new Error("'" + name + "' is a reserved word.");
+    if (findObject(tree, kind, name)) throw new Error("A " + kind + " named " + name + " exists already.");
+  }
+
+  // Field positions of the verified object layouts (see listing above).
+  var FIELDS = {
+    CONSTVAR: { description: 2, unit: 3, value: [4, "number"], stdev: [5, "number"], min: [6, "number"], max: [7, "number"], sens: [8, "flag"], fit: [9, "flag"] },
+    FORMVAR: { description: 2, unit: 3, expression: [4, "expr"] },
+    STATEVAR: { description: 2, unit: 3, relAcc: [5, "number"], absAcc: [6, "number"] },
+    PROGVAR: { description: 2, unit: 3 },
+    DYNPROC: { description: 2, rate: [3, "expr"] },
+    MIXCOMP: { description: 2, index: [3, "number"], inflow: [7, "expr"], volume: [11, "expr"] },
+    FILMCOMP: { description: 2, index: [3, "number"], inflow: [7, "expr"], volume1: [13, "expr"], detach: [18, "expr"],
+                surface: [19, "expr"], rateEpsFl: [20, "expr"], gridPoints: [21, "int"], highRes: [22, "flag"] },
+    DIFFLINK: { description: 2, index: [3, "number"] },
+    CALC: { description: 2, number: [3, "number"], initialTime: [4, "number"], simActive: [7, "flag"], sensActive: [8, "flag"] }
+  };
+
+  function setField(tree, op) {
+    var o = need(tree, op.kind, op.name);
+    var spec = (FIELDS[o.tag] || {})[op.field];
+    if (spec == null) throw new Error("Field " + op.field + " of " + o.tag + " cannot be edited here.");
+    var pos = Array.isArray(spec) ? spec[0] : spec, type = Array.isArray(spec) ? spec[1] : "text";
+    var v = op.value;
+    if (type === "number") v = number(v, op.field);
+    else if (type === "int") { v = number(v, op.field); if (!/^\d+$/.test(v)) throw new Error(op.field + " must be a whole number."); }
+    else if (type === "flag") v = flag(v);
+    else if (type === "expr") { v = text(v, op.field).trim(); if (!v) throw new Error(op.field + " must not be empty."); }
+    else v = text(v, op.field);
+    o.fields[pos] = v;
+    if (o.tag === "FILMCOMP" && op.field === "volume1") o.fields[14] = v; // both volume fields as in the verified file
+  }
+
+  // Expression and name fields of the verified layouts, for renaming a variable.
+  function renameVariable(tree, oldName, newName) {
+    checkName(tree, "variable", newName);
+    var re = new RegExp("(^|[^A-Za-z0-9_.])" + oldName + "(?![A-Za-z0-9_])", "g");
+    function sub(sv) { return typeof sv === "string" ? sv.replace(re, function (m, p) { return p + newName; }) : sv; }
+    function exact(sv) { return sv === oldName ? newName : sv; }
+    var known = { CONSTVAR: 1, FORMVAR: 1, STATEVAR: 1, PROGVAR: 1, DYNPROC: 1, MIXCOMP: 1, FILMCOMP: 1, DIFFLINK: 1, CALC: 1, PLOT: 1 };
+    // refuse if the name occurs in objects whose layout is not known
+    ["VARSYS", "PROCSYS", "COMPSYS", "LINKSYS", "CALCSYS", "PLOTSYS"].forEach(function (sec) {
+      var list = sectionList(tree, sec, false);
+      for (var i = 0; i + 1 < list.length; i += 2) {
+        if (!known[list[i]] && !/OPT$/.test(list[i]) && new RegExp("[{\\[,\"]" + oldName + "[\"\\],}]").test(JSON.stringify(list[i + 1])))
+          throw new Error("The name occurs in an object of type " + list[i] + " that the viewer cannot edit; rename in AQUASIM.");
+      }
+    });
+    var v = need(tree, "variable", oldName);
+    v.fields[1] = newName;
+    eachObject(tree, function (tag, f) {
+      if (tag === "FORMVAR") f[4] = sub(f[4]);
+      if (tag === "DYNPROC") {
+        f[3] = sub(f[3]);
+        var st = asList(f, 4);
+        for (var i = 0; i + 1 < st.length; i += 2) { st[i] = exact(st[i]); st[i + 1] = sub(st[i + 1]); }
+      }
+      if (tag === "MIXCOMP" || tag === "FILMCOMP") {
+        var vars = asList(f, 4); for (var a = 0; a < vars.length; a++) vars[a] = exact(vars[a]);
+        f[7] = sub(f[7]);
+        var lo = asList(f, 8); for (var b = 0; b + 1 < lo.length; b += 2) { lo[b] = exact(lo[b]); lo[b + 1] = sub(lo[b + 1]); }
+        var ini = asList(f, 9);
+        for (var c2 = 0; c2 + 2 < ini.length; c2 += 3) { ini[c2 + 1] = exact(ini[c2 + 1]); ini[c2 + 2] = sub(ini[c2 + 2]); }
+        if (tag === "MIXCOMP") f[11] = sub(f[11]);
+        if (tag === "FILMCOMP") {
+          var pa = asList(f, 10); for (var d = 0; d + 8 < pa.length; d += 9) { pa[d] = exact(pa[d]); for (var k = 1; k < 9; k++) pa[d + k] = sub(pa[d + k]); }
+          var di = asList(f, 11); for (var e = 0; e + 2 < di.length; e += 3) { di[e] = exact(di[e]); di[e + 1] = sub(di[e + 1]); di[e + 2] = sub(di[e + 2]); }
+          [13, 14, 18, 19, 20].forEach(function (k) { f[k] = sub(f[k]); });
+        }
+      }
+      if (tag === "DIFFLINK") {
+        var ex = asList(f, 8); for (var g = 0; g + 2 < ex.length; g += 3) { ex[g] = exact(ex[g]); ex[g + 1] = sub(ex[g + 1]); ex[g + 2] = sub(ex[g + 2]); }
+      }
+      if (tag === "PLOT") {
+        var cv = f[f.length - 1];
+        if (Array.isArray(cv)) for (var h = 0; h + 16 < cv.length; h += 17) cv[h] = exact(cv[h]);
+      }
+    });
+  }
+  function eachObject(tree, fn) {
+    ["VARSYS", "PROCSYS", "COMPSYS", "LINKSYS", "CALCSYS", "PLOTSYS"].forEach(function (sec) {
+      var list = sectionList(tree, sec, false);
+      for (var i = 0; i + 1 < list.length; i += 2) if (Array.isArray(list[i + 1])) fn(list[i], list[i + 1]);
+    });
+  }
+
+  function pairSet(list, key, value, width) {
+    // list of tuples [key, v1, ...]; value null removes, array sets the rest
+    for (var i = 0; i + width - 1 < list.length; i += width) {
+      if (list[i] === key) {
+        if (value == null) list.splice(i, width);
+        else for (var k = 1; k < width; k++) list[i + k] = value[k - 1];
+        return;
+      }
+    }
+    if (value != null) list.push.apply(list, [key].concat(value));
+  }
+
+  function usersOfName(model, name) {
+    var g = buildGraph(model), out = {};
+    g.edges.forEach(function (e) {
+      if (e.from === "var:" + name || e.from === "state:" + name) out[e.to.replace(/^\w+:/, "")] = true;
+      if (e.role === "stoichiometry" && e.to === "state:" + name) out[e.from.replace(/^\w+:/, "")] = true;
+    });
+    model.plots.forEach(function (p) { if (p.curves.some(function (c) { return c.variable === name; })) out["plot " + p.name] = true; });
+    return Object.keys(out);
+  }
+
+  // Templates of the verified layouts (Stage 2: new objects).
+  var ACC_FILM = ["0.001", "0.001", "0.001", "0.001", "0.001", "1e-007", "0.001", "0.001"];
+  function newObject(tree, op) {
+    var k = op.kind, name = String(op.name || "").trim();
+    var sec = { constant: "variable", formula: "variable", state: "variable", process: "process",
+                mixcomp: "compartment", filmcomp: "compartment", difflink: "link", calc: "calc" }[k];
+    if (!sec) throw new Error("Unknown object kind " + k + ".");
+    checkName(tree, sec, name);
+    var tag, f, d = text(op.description || "", "Description");
+    if (k === "constant") {
+      tag = "CONSTVAR";
+      var val = number(op.value, "Value");
+      f = ["1", name, d, text(op.unit || "", "Unit"), val, number(op.stdev || "1", "Standard deviation"),
+           number(op.min != null && op.min !== "" ? op.min : "0", "Minimum"),
+           number(op.max != null && op.max !== "" ? op.max : String(Math.max(10, Math.abs(Number(val)) * 10)), "Maximum"),
+           flag(op.sens), flag(op.fit)];
+    } else if (k === "formula") {
+      tag = "FORMVAR"; f = ["1", name, d, text(op.unit || "", "Unit"), text(op.expression, "Expression").trim() || "0"];
+    } else if (k === "state") {
+      tag = "STATEVAR"; f = ["1", name, d, text(op.unit || "", "Unit"), "VOL", number(op.relAcc || "1e-006", "Relative accuracy"), number(op.absAcc || "1e-006", "Absolute accuracy")];
+    } else if (k === "process") {
+      tag = "DYNPROC"; f = ["1", name, d, text(op.rate, "Rate").trim() || "0", []];
+      (op.stoichiometry || []).forEach(function (s) { f[4].push(text(s.variable), text(s.coefficient)); });
+    } else if (k === "mixcomp") {
+      tag = "MIXCOMP";
+      f = ["4", name, d, number(op.index || "0", "Index"), [], [], "TRUE", text(op.inflow || "0", "Inflow"), [], [], "TRUE",
+           text(op.volume || "1", "Volume"), "", "0.001", "0.001", "0.001", "0.001"];
+    } else if (k === "filmcomp") {
+      tag = "FILMCOMP";
+      var vol = text(op.volume || "1", "Bulk volume");
+      f = ["5", name, d, number(op.index || "0", "Index"), [], [], "TRUE", text(op.inflow || "0", "Inflow"), [], [], [], [],
+           "FALSE", vol, vol, "FALSE", "FALSE", "TRUE", text(op.detach || "0", "Detachment velocity"), text(op.surface || "1", "Film surface"),
+           "0", number(op.gridPoints || "10", "Grid points"), "FALSE"].concat(ACC_FILM);
+    } else if (k === "difflink") {
+      tag = "DIFFLINK";
+      need(tree, "compartment", op.comp1); need(tree, "compartment", op.comp2);
+      f = ["2", name, d, number(op.index || "0", "Index"), op.comp1, number(op.conn1 || "0", "Connection 1"), op.comp2, number(op.conn2 || "0", "Connection 2"), []];
+    } else if (k === "calc") {
+      tag = "CALC";
+      f = ["2", name, d, number(op.number || "0", "Calculation number"), number(op.initialTime || "0", "Initial time"), "FALSE",
+           [number(op.stepSize || "1", "Step size"), number(op.steps || "10", "Number of steps")], "TRUE", flag(op.sensActive)];
+    }
+    sectionList(tree, SECTION[sec], true).push(tag, f);
+  }
+
+  // Apply one edit to a copy of the model; returns the new file text.
+  // Every op is plain data, so a list of ops documents the changes.
+  function applyEdit(model, op) {
+    var tree = clone(model.tree);
+    var m = { tree: tree, rawHeader: model.rawHeader, eol: model.eol };
+    switch (op.op) {
+      case "set": setField(tree, op); break;
+      case "rename":
+        if (op.kind !== "variable") throw new Error("Only variables can be renamed here.");
+        renameVariable(tree, op.name, String(op.newName || "").trim()); break;
+      case "add": newObject(tree, op); break;
+      case "delete": {
+        var o = need(tree, op.kind, op.name);
+        if (op.kind === "variable") {
+          var users = usersOfName(model, op.name);
+          if (users.length) throw new Error(op.name + " is used in: " + users.join(", ") + ". Remove these uses first.");
+        }
+        if (op.kind === "process") {
+          var act = model.compartments.filter(function (c) { return c.processes.indexOf(op.name) >= 0; }).map(function (c) { return c.name; });
+          if (act.length) throw new Error(op.name + " is active in: " + act.join(", ") + ". Deactivate it first.");
+        }
+        if (op.kind === "compartment") {
+          var ln = model.links.filter(function (l) { return l.comp1 === op.name || l.comp2 === op.name; }).map(function (l) { return l.name; });
+          if (ln.length) throw new Error(op.name + " is connected by: " + ln.join(", ") + ". Delete the link first.");
+        }
+        o.list.splice(o.index, 2);
+        break;
+      }
+      case "stoich": {
+        var p = need(tree, "process", op.process);
+        if (p.tag !== "DYNPROC") throw new Error("Only dynamic processes can be edited.");
+        var sv = model.variables.filter(function (x) { return x.name === op.variable; })[0];
+        if (!sv || sv.kind !== "state") throw new Error(op.variable + " is not a state variable.");
+        var c = op.coefficient == null || String(op.coefficient).trim() === "" ? null : [text(op.coefficient, "Coefficient").trim()];
+        pairSet(asList(p.fields, 4), op.variable, c, 2);
+        break;
+      }
+      case "active": {
+        var cp = need(tree, "compartment", op.compartment);
+        var idx = op.list === "processes" ? 5 : 4, lst = asList(cp.fields, idx);
+        if (op.list === "processes") need(tree, "process", op.name);
+        else {
+          var st = model.variables.filter(function (x) { return x.name === op.name; })[0];
+          if (!st || st.kind !== "state") throw new Error(op.name + " is not a state variable.");
+        }
+        var at = lst.indexOf(op.name);
+        if (op.on && at < 0) {
+          lst.push(op.name);
+          if (cp.tag === "FILMCOMP" && op.list !== "processes") {
+            // a biofilm compartment needs the properties of each active variable
+            if (op.particulate) pairSet(asList(cp.fields, 10), op.name, [op.density || "1", "0", "0", "0", "0", "0", "0", "0"], 9);
+            else pairSet(asList(cp.fields, 11), op.name, [op.layerResist || "0", op.poreDiff || "0"], 3);
+          }
+        }
+        if (!op.on && at >= 0) {
+          lst.splice(at, 1);
+          if (cp.tag === "FILMCOMP" && op.list !== "processes") {
+            pairSet(asList(cp.fields, 10), op.name, null, 9);
+            pairSet(asList(cp.fields, 11), op.name, null, 3);
+          }
+        }
+        break;
+      }
+      case "init": {
+        var ci = need(tree, "compartment", op.compartment), ini = asList(ci.fields, 9), zone = String(op.zone || "0");
+        for (var i = 0; i + 2 < ini.length; i += 3) {
+          if (ini[i] === zone && ini[i + 1] === op.variable) {
+            if (op.value == null || String(op.value).trim() === "") ini.splice(i, 3); else ini[i + 2] = text(op.value, "Initial condition").trim();
+            zone = null; break;
+          }
+        }
+        if (zone !== null && op.value != null && String(op.value).trim() !== "") ini.push(zone, op.variable, text(op.value, "Initial condition").trim());
+        break;
+      }
+      case "loading": {
+        var cl = need(tree, "compartment", op.compartment);
+        var lv = op.value == null || String(op.value).trim() === "" ? null : [text(op.value, "Loading")];
+        pairSet(asList(cl.fields, 8), op.variable, lv, 2);
+        break;
+      }
+      case "filmprop": {
+        var cf = need(tree, "compartment", op.compartment);
+        if (cf.tag !== "FILMCOMP") throw new Error(op.compartment + " is not a biofilm compartment.");
+        var PCOL = { density: 1, surfAtt: 2, surfDet: 3, volAtt: 4, volDet: 5, layerResist: 6, poreDiff: 7, matrixDiff: 8 };
+        var DCOL = { layerResist: 1, poreDiff: 2 };
+        var tbl = op.table === "particulate" ? asList(cf.fields, 10) : asList(cf.fields, 11);
+        var w = op.table === "particulate" ? 9 : 3, col = (op.table === "particulate" ? PCOL : DCOL)[op.field];
+        if (!col) throw new Error("Unknown property " + op.field + ".");
+        var done = false;
+        for (var r = 0; r + w - 1 < tbl.length; r += w) if (tbl[r] === op.variable) { tbl[r + col] = text(op.value, op.field).trim() || "0"; done = true; }
+        if (!done) throw new Error(op.variable + " has no " + op.table + " entry in " + op.compartment + ".");
+        break;
+      }
+      case "exchange": {
+        var lk = need(tree, "link", op.link);
+        var xv = op.coefficient == null || String(op.coefficient).trim() === "" ? null : [text(op.coefficient, "Coefficient"), text(op.conversion || "1", "Conversion factor")];
+        pairSet(asList(lk.fields, 8), op.variable, xv, 3);
+        break;
+      }
+      case "steps": {
+        var cc = need(tree, "calc", op.calc), steps = [];
+        (op.steps || []).forEach(function (s) { steps.push(number(s[0], "Step size"), number(s[1], "Number of steps")); });
+        if (!steps.length) throw new Error("At least one step sequence is needed.");
+        cc.fields[6] = steps;
+        break;
+      }
+      default: throw new Error("Unknown edit " + op.op + ".");
+    }
+    var out = serialize(m);
+    readModel(out); // must parse again
+    return out;
+  }
+
+  // Consistency checks before export. errors block the export, warnings do not.
+  function validate(model) {
+    var errors = [], warnings = [];
+    var names = {};
+    model.variables.forEach(function (v) {
+      if (names[v.name]) errors.push("Variable " + v.name + " is defined twice.");
+      names[v.name] = v;
+      if (!NAME_RE.test(v.name)) errors.push("Invalid variable name " + v.name + ".");
+      if (v.kind === "constant" && toNumber(v.value) === null) errors.push("Constant " + v.name + " has no numeric value.");
+    });
+    function expr(where, e) {
+      var s = String(e || ""), depth = 0;
+      for (var i = 0; i < s.length; i++) { if (s[i] === "(") depth++; if (s[i] === ")") depth--; if (depth < 0) break; }
+      if (depth !== 0) errors.push(where + ": unbalanced brackets in " + s);
+      var ids = identifiers(s).map(function (x) { return x.toLowerCase(); });
+      var nIf = ids.filter(function (x) { return x === "if"; }).length, nEnd = ids.filter(function (x) { return x === "endif"; }).length;
+      if (nIf !== nEnd) errors.push(where + ": 'if' and 'endif' do not match in " + s);
+    }
+    model.variables.forEach(function (v) { if (v.kind === "formula") expr("Formula " + v.name, v.expression); });
+    model.processes.forEach(function (p) {
+      if (p.kind !== "dynamic") return;
+      expr("Rate of " + p.name, p.rate);
+      p.stoichiometry.forEach(function (s) {
+        expr("Stoichiometry of " + p.name, s.coefficient);
+        if (!names[s.variable] || names[s.variable].kind !== "state") errors.push(p.name + ": " + s.variable + " in the stoichiometry is not a state variable.");
+      });
+      if (!p.stoichiometry.length) warnings.push(p.name + " has no stoichiometric coefficients.");
+    });
+    var g = buildGraph(model);
+    Object.keys(g.unknownIdentifiers).forEach(function (id) {
+      errors.push("Unknown name " + id + " in " + g.unknownIdentifiers[id].join("; "));
+    });
+    // formula cycles
+    var deps = {};
+    g.edges.forEach(function (e) { if (e.role === "formula") (deps[e.to.slice(4)] = deps[e.to.slice(4)] || []).push(e.from.slice(4)); });
+    var state = {};
+    function visit(n, path) {
+      if (state[n] === 1) { errors.push("Formula variables refer to each other in a circle: " + path.concat(n).join(" → ")); return; }
+      if (state[n] === 2) return;
+      state[n] = 1;
+      (deps[n] || []).forEach(function (d) { if (names[d] && names[d].kind === "formula") visit(d, path.concat(n)); });
+      state[n] = 2;
+    }
+    Object.keys(deps).forEach(function (n) { visit(n, []); });
+    var procNames = {};
+    model.processes.forEach(function (p) { procNames[p.name] = p; });
+    var compNames = {};
+    model.compartments.forEach(function (c) {
+      if (compNames[c.name]) errors.push("Compartment " + c.name + " is defined twice.");
+      compNames[c.name] = c;
+      c.variables.forEach(function (v) { if (!names[v] || names[v].kind !== "state") errors.push(c.name + ": active variable " + v + " is not a state variable."); });
+      c.processes.forEach(function (p) {
+        if (!procNames[p]) errors.push(c.name + ": active process " + p + " does not exist.");
+        else (procNames[p].stoichiometry || []).forEach(function (s) {
+          if (c.variables.indexOf(s.variable) < 0) warnings.push(c.name + ": process " + p + " changes " + s.variable + ", which is not active in this compartment.");
+        });
+      });
+      if (c.kind === "biofilm") {
+        var has = {};
+        c.particulate.forEach(function (p) { has[p.variable] = "particulate"; });
+        c.dissolved.forEach(function (d) { has[d.variable] = has[d.variable] ? "both" : "dissolved"; });
+        c.variables.forEach(function (v) { if (!has[v]) warnings.push(c.name + ": active variable " + v + " is neither particulate nor dissolved."); });
+        Object.keys(has).forEach(function (v) { if (has[v] === "both") errors.push(c.name + ": " + v + " is particulate and dissolved."); });
+      }
+    });
+    model.links.forEach(function (l) {
+      if (l.kind !== "diffusive") return;
+      [l.comp1, l.comp2].forEach(function (c) { if (!compNames[c]) errors.push("Link " + l.name + ": compartment " + c + " does not exist."); });
+      l.exchange.forEach(function (x) {
+        if (!names[x.variable] || names[x.variable].kind !== "state") errors.push("Link " + l.name + ": " + x.variable + " is not a state variable.");
+      });
+    });
+    model.plots.forEach(function (p) {
+      p.curves.forEach(function (c) {
+        if (!names[c.variable]) warnings.push("Plot " + p.name + ": variable " + c.variable + " does not exist.");
+        if (!compNames[c.compartment]) warnings.push("Plot " + p.name + ": compartment " + c.compartment + " does not exist.");
+      });
+    });
+    if (!model.calculations.length) warnings.push("No calculation is defined.");
+    model.warnings.forEach(function (w) { warnings.push("Viewer: " + w); });
+    return { errors: errors, warnings: warnings };
+  }
+
+  // Describe an edit in one line (change log).
+  function describeEdit(op) {
+    switch (op.op) {
+      case "set": return op.kind + " " + op.name + ": " + op.field + " = " + op.value;
+      case "rename": return "variable " + op.name + " renamed to " + op.newName;
+      case "add": return "new " + op.kind + " " + op.name;
+      case "delete": return op.kind + " " + op.name + " deleted";
+      case "stoich": return "process " + op.process + ": coefficient of " + op.variable + " = " + (op.coefficient == null || op.coefficient === "" ? "(removed)" : op.coefficient);
+      case "active": return "compartment " + op.compartment + ": " + op.name + (op.on ? " activated" : " deactivated");
+      case "init": return "compartment " + op.compartment + ": initial condition " + op.variable + "(zone " + (op.zone || 0) + ") = " + (op.value || "(removed)");
+      case "loading": return "compartment " + op.compartment + ": loading " + op.variable + " = " + (op.value || "(removed)");
+      case "filmprop": return "compartment " + op.compartment + ": " + op.table + " " + op.variable + " " + op.field + " = " + op.value;
+      case "exchange": return "link " + op.link + ": exchange " + op.variable + " = " + (op.coefficient || "(removed)") + (op.conversion ? ", " + op.conversion : "");
+      case "steps": return "calculation " + op.calc + ": steps " + (op.steps || []).map(function (s) { return s.join(" × "); }).join(", ");
+      default: return JSON.stringify(op);
+    }
+  }
+
+  // ------------------------------------------------- a second model as data set
+
+  // Constants and biofilm-compartment settings of another model as a reference data set.
+  function modelAsDataset(model, fileName) {
+    var entries = {};
+    model.variables.forEach(function (v) {
+      if (v.kind !== "constant") return;
+      entries[v.name] = { value: v.value, unit: v.unit, source: fileName, locator: "constant variable", status: "",
+                          temperature: "", symbol: v.name, note: v.description, basis: "" };
+    });
+    var basis = describe(model, buildGraph(model)).decayBasis.basis;
+    if (basis === "DR" || basis === "ER") Object.keys(entries).forEach(function (k) { entries[k].basis = basis; });
+    var temps = modelTemperature(model, describe(model, buildGraph(model)));
+    if (temps.length && temps[0].celsius != null) Object.keys(entries).forEach(function (k) { entries[k].temperature = String(temps[0].celsius); });
+    var seenComp = null;
+    settings(model).forEach(function (st) {
+      if (seenComp === null) seenComp = st.compartment;
+      var key = st.variable ? st.key + "|" + st.variable : st.key;
+      if (st.compartment !== seenComp && entries[key]) return; // first biofilm compartment wins
+      if (!entries[key]) entries[key] = { value: st.value, unit: st.unit, source: fileName, locator: st.compartment + (st.via ? " (" + st.via + ")" : ""),
+                                         status: "", temperature: "", symbol: st.via || st.key, note: st.label, basis: "" };
+    });
+    return { name: fileName.replace(/\.aqu$/i, ""), entries: entries, model: model, file: fileName };
+  }
+
+  // Structural differences between two models (names, formulas, rates, stoichiometry, compartments).
+  function structuralDiff(a, b) {
+    var out = [];
+    function byName(list) { var o = {}; list.forEach(function (x) { o[x.name] = x; }); return o; }
+    var va = byName(a.variables), vb = byName(b.variables);
+    Object.keys(va).forEach(function (n) {
+      if (!vb[n]) out.push({ what: "variable", name: n, a: va[n].kind, b: "–" });
+      else if (va[n].kind !== vb[n].kind) out.push({ what: "variable type", name: n, a: va[n].kind, b: vb[n].kind });
+      else if (va[n].kind === "formula" && va[n].expression.replace(/\s/g, "") !== vb[n].expression.replace(/\s/g, ""))
+        out.push({ what: "formula", name: n, a: va[n].expression, b: vb[n].expression });
+    });
+    Object.keys(vb).forEach(function (n) { if (!va[n]) out.push({ what: "variable", name: n, a: "–", b: vb[n].kind }); });
+    var pa = byName(a.processes), pb = byName(b.processes);
+    function st(p) { return (p.stoichiometry || []).map(function (s) { return s.variable + ": " + s.coefficient.replace(/\s/g, ""); }).sort().join("; "); }
+    Object.keys(pa).forEach(function (n) {
+      if (!pb[n]) { out.push({ what: "process", name: n, a: pa[n].rate || pa[n].tag, b: "–" }); return; }
+      if (String(pa[n].rate).replace(/\s/g, "") !== String(pb[n].rate).replace(/\s/g, "")) out.push({ what: "rate", name: n, a: pa[n].rate, b: pb[n].rate });
+      if (st(pa[n]) !== st(pb[n])) out.push({ what: "stoichiometry", name: n, a: st(pa[n]), b: st(pb[n]) });
+    });
+    Object.keys(pb).forEach(function (n) { if (!pa[n]) out.push({ what: "process", name: n, a: "–", b: pb[n].rate || pb[n].tag }); });
+    var ca = byName(a.compartments), cb = byName(b.compartments);
+    Object.keys(ca).forEach(function (n) {
+      if (!cb[n]) { out.push({ what: "compartment", name: n, a: ca[n].tag, b: "–" }); return; }
+      ["variables", "processes"].forEach(function (k) {
+        var x = ca[n][k].slice().sort().join(", "), y = cb[n][k].slice().sort().join(", ");
+        if (x !== y) out.push({ what: "active " + k, name: n, a: x, b: y });
+      });
+    });
+    Object.keys(cb).forEach(function (n) { if (!ca[n]) out.push({ what: "compartment", name: n, a: "–", b: cb[n].tag }); });
+    var la = byName(a.links), lb = byName(b.links);
+    function lk(l) {
+      if (l.kind !== "diffusive") return l.tag;
+      return l.comp1 + " (" + zoneName(a, l.comp1, l.conn1, "link") + ") ↔ " + l.comp2 + " (" + zoneName(a, l.comp2, l.conn2, "link") + "); " +
+        l.exchange.map(function (x) { return x.variable + ": " + x.coefficient + ", " + x.conversion; }).join("; ");
+    }
+    Object.keys(la).forEach(function (n) {
+      if (!lb[n]) out.push({ what: "link", name: n, a: lk(la[n]), b: "–" });
+      else if (lk(la[n]) !== lk(lb[n])) out.push({ what: "link", name: n, a: lk(la[n]), b: lk(lb[n]) });
+    });
+    Object.keys(lb).forEach(function (n) { if (!la[n]) out.push({ what: "link", name: n, a: "–", b: lk(lb[n]) }); });
+    return out;
+  }
+
+  return { aquNumber: aquNumber, decayBasis: decayBasis, roles: roles, inertRelevant: inertRelevant, modelAsDataset: modelAsDataset, structuralDiff: structuralDiff, serialize: serialize, blankText: blankText, applyEdit: applyEdit, validate: validate, describeEdit: describeEdit, usersOfName: usersOfName,
+           describe: describe, variableOrder: variableOrder, modelTemperature: modelTemperature, referenceTheta: referenceTheta, CATEGORIES: CATEGORIES,
+           readModel: readModel, readReferences: readReferences, compareReferences: compareReferences, parseCsv: parseCsv, buildGraph: buildGraph, checks: checks, identifiers: identifiers,
+           listing: listing, compareListing: compareListing, sameUnit: sameUnit, zoneName: zoneName };
+})();
+if (typeof module !== "undefined" && module.exports) module.exports = AquCore;
+
+</script>
+<script id="aqu-ui">
+// AI provenance: Anthropic Claude | Model: Claude Opus 5.5 | Contribution: AI-generated | Generated: 2026-12-15T10:00:00Z | Human review: pending
+// AQUASIM model viewer – user interface. All text from the model file is
+// inserted with textContent, never as HTML.
+(function () {
+  "use strict";
+  var state = { model: null, graph: null, fileName: "", selected: null, chain: true, zoom: 1, refs: [], refFilter: "all" };
+
+  function $(sel) { return document.querySelector(sel); }
+  function el(tag, attrs, children) {
+    var e = document.createElement(tag);
+    if (attrs) Object.keys(attrs).forEach(function (k) {
+      if (k === "text") e.textContent = attrs[k];
+      else if (k === "cls") e.className = attrs[k];
+      else if (k.slice(0, 2) === "on") e.addEventListener(k.slice(2), attrs[k]);
+      else e.setAttribute(k, attrs[k]);
+    });
+    (children || []).forEach(function (c) { if (c != null) e.appendChild(typeof c === "string" ? document.createTextNode(c) : c); });
+    return e;
+  }
+  var SVGNS = "http://www.w3.org/2000/svg";
+  function svg(tag, attrs) {
+    var e = document.createElementNS(SVGNS, tag);
+    Object.keys(attrs || {}).forEach(function (k) { e.setAttribute(k, attrs[k]); });
+    return e;
+  }
+  function clear(node) { while (node.firstChild) node.removeChild(node.firstChild); return node; }
+  function table(head, rows, opts) {
+    opts = opts || {};
+    var t = el("table", { cls: "data" + (opts.cls ? " " + opts.cls : "") });
+    t.appendChild(el("thead", null, [el("tr", null, head.map(function (h) { return el("th", { text: h }); }))]));
+    var tb = el("tbody");
+    rows.forEach(function (r) {
+      var tr = el("tr");
+      r.forEach(function (c) { tr.appendChild(c instanceof Node ? el("td", null, [c]) : el("td", { text: c == null ? "" : String(c) })); });
+      tb.appendChild(tr);
+    });
+    t.appendChild(tb);
+    return t;
+  }
+  function code(text) { return el("code", { text: text }); }
+
+  // ---------------------------------------------------- shared ordering
+
+  function info(name) { return state.desc.variables[name]; }
+  function classText(name) {
+    var i = info(name);
+    if (!i) return "";
+    var t = i.classLabel;
+    if (i.roles && i.roles.inhibition.length && i.cls !== "inhibition")
+      t += " (also inhibition term in " + i.roles.inhibition.join(", ") + ")";
+    return t;
+  }
+  function sortVars(list) { return list.slice().sort(AquCore.variableOrder(state.desc)); }
+  // Temperature / pH badges of a variable (empty if none).
+  function tpBadges(name) {
+    var i = info(name), out = el("span", { cls: "badges" });
+    if (!i) return out;
+    function b(cls, text, title) { out.appendChild(el("span", { cls: "badge " + cls, text: text, title: title })); }
+    if (i.isTemperature) b("t strong", "T", "Temperature of the model");
+    if (i.isPH) b("ph strong", "pH", "pH of the model");
+    if (i.dependsOnT) b("t", "T", "Depends on the temperature (through its expression)");
+    if (i.dependsOnPH) b("ph", "pH", "Depends on pH");
+    if (i.usedWithT.length) b("t", "T", "Used in a temperature-dependent expression: " + i.usedWithT.join(", "));
+    if (i.usedWithPH.length) b("ph", "pH", "Used in a pH-dependent expression: " + i.usedWithPH.join(", "));
+    if (i.inertRelevant) b("inert", "I", "Shifts amount or location of the non-active (inert) fraction");
+    return out;
+  }
+  // Table with a header row per category; rows: [name, cells...]
+  function groupedTable(head, vars, rowFn, opts) {
+    var t = el("table", { cls: "data" + (opts && opts.cls ? " " + opts.cls : "") });
+    t.appendChild(el("thead", null, [el("tr", null, head.map(function (h) { return h instanceof Node ? h : el("th", { text: h }); }))]));
+    var tb = el("tbody"), last = null;
+    vars.forEach(function (v) {
+      var i = info(v.name);
+      if (i && i.categoryLabel !== last) {
+        last = i.categoryLabel;
+        tb.appendChild(el("tr", { cls: "cat" }, [el("td", { colspan: String(head.length), text: last })]));
+      }
+      var tr = el("tr");
+      rowFn(v).forEach(function (c) {
+        if (c instanceof HTMLTableCellElement) tr.appendChild(c);
+        else tr.appendChild(c instanceof Node ? el("td", null, [c]) : el("td", { text: c == null ? "" : String(c) }));
+      });
+      tb.appendChild(tr);
+    });
+    t.appendChild(tb);
+    return t;
+  }
+  function temperatureBox() {
+    var temps = AquCore.modelTemperature(state.model, state.desc);
+    var box = el("div", { cls: "box tbox" });
+    var lines = [];
+    if (temps.length) temps.forEach(function (t) {
+      lines.push(el("p", null, [el("span", { cls: "badge t strong", text: "T" }), el("b", { text: " Temperature: " }),
+        document.createTextNode(t.name + " = " + t.value + " " + t.unit + (t.celsius != null ? " (" + t.celsius + " °C)" : "") +
+          ". Used in: " + (state.desc.tDependent.join(", ") || "nothing") + ".")]));
+    });
+    else lines.push(el("p", null, [el("span", { cls: "badge t strong", text: "T" }), document.createTextNode(" The model has no temperature variable.")]));
+    var kin = state.model.processes.filter(function (p) { return state.desc.processesT[p.name]; }).map(function (p) { return p.name; });
+    lines.push(el("p", { cls: kin.length ? "" : "warn", text: kin.length ? "Process rates depending on temperature: " + kin.join(", ") + "."
+      : "No process rate depends on temperature – the kinetic parameters act as entered, at any temperature." }));
+    lines.push(el("p", null, [el("span", { cls: "badge ph strong", text: "pH" }),
+      document.createTextNode(state.desc.phVars.length ? " pH: " + state.desc.phVars.join(", ") + "; depending on pH: " + (state.desc.phDependent.join(", ") || "nothing") + "."
+        : " The model has no pH variable; no expression depends on pH.")]));
+    lines.forEach(function (l) { box.appendChild(l); });
+    return box;
+  }
+
+  // ------------------------------------------------------------- loading
+
+  function loadFile(file) {
+    if (/\.(csv|txt)$/i.test(file.name) && !/\.prn$/i.test(file.name)) { loadReferences(file); return; }
+    var reader = new FileReader();
+    reader.onload = function () {
+      var text = reader.result;
+      if (/\.prn$/i.test(file.name) || /Listing of System Definition/.test(text.slice(0, 400))) {
+        if (!state.model) { showError("This is an AQUASIM printout (.prn). Load the model (.aqu) first, then drop the .prn to compare."); return; }
+        compareWith(text, file.name);
+        showTab("listing");
+        return;
+      }
+      try {
+        openModel(text, file.name);
+      } catch (err) {
+        showError("Could not read " + file.name + ": " + err.message);
+      }
+    };
+    reader.readAsText(file, "ISO-8859-1"); // AQUASIM writes Latin-1
+  }
+
+  function setModel(text) {
+    state.model = AquCore.readModel(text);
+    state.text = text;
+    state.graph = AquCore.buildGraph(state.model);
+    state.desc = AquCore.describe(state.model, state.graph);
+  }
+  function openModel(text, name) {
+    setModel(text);
+    state.fileName = name;
+    state.originalText = text;
+    state.history = [];
+    state.selected = null;
+    renderAll();
+    showTab("overview");
+  }
+
+  // ------------------------------------------------------------ editing
+
+  function currentTab() {
+    var b = document.querySelector("#tabs button.active");
+    return b ? b.getAttribute("data-tab") : "overview";
+  }
+  // Apply one edit (plain data, see AquCore.applyEdit); keeps the tab and scroll position.
+  function applyOp(op) {
+    var text;
+    try { text = AquCore.applyEdit(state.model, op); }
+    catch (err) { showError(err.message); return false; }
+    state.history.push({ text: state.text, op: op, label: AquCore.describeEdit(op) });
+    var tab = currentTab(), y = window.scrollY;
+    setModel(text);
+    $("#message").hidden = true;
+    renderAll();
+    showTab(tab);
+    window.scrollTo(0, y);
+    return true;
+  }
+  function undo() {
+    var h = state.history.pop();
+    if (!h) return;
+    var tab = currentTab(), y = window.scrollY;
+    setModel(h.text);
+    renderAll(); showTab(tab); window.scrollTo(0, y);
+  }
+  function setEditMode(on) {
+    state.edit = on;
+    document.body.classList.toggle("editing", on);
+    var tab = currentTab();
+    renderAll(); showTab(on && tab === "overview" ? "parameters" : tab);
+  }
+  // Text that becomes an input field in edit mode.
+  function editable(value, onCommit, opts) {
+    opts = opts || {};
+    value = value == null ? "" : String(value);
+    if (!state.edit) return opts.mono ? code(value) : document.createTextNode(value);
+    var span = el("span", { cls: "editable" + (opts.mono ? " mono" : "") + (value ? "" : " empty"), text: value || "·", title: "Click to edit" });
+    span.addEventListener("click", function (ev) {
+      ev.stopPropagation();
+      var input = el("input", { type: "text", value: value, cls: "inline-edit" + (opts.mono ? " mono" : "") });
+      input.style.width = Math.max(6, Math.min(70, value.length + 4)) + "ch";
+      var done = false;
+      function finish(save) {
+        if (done) return; done = true;
+        if (save && input.value !== value) { if (!onCommit(input.value.trim())) input.replaceWith(span); }
+        else input.replaceWith(span);
+      }
+      input.addEventListener("keydown", function (e) { if (e.key === "Enter") finish(true); if (e.key === "Escape") finish(false); });
+      input.addEventListener("blur", function () { finish(true); });
+      span.replaceWith(input);
+      input.focus(); input.select();
+    });
+    return span;
+  }
+  function editFlag(on, onChange) {
+    if (!state.edit) return document.createTextNode(on ? "active" : "–");
+    var cb = el("input", { type: "checkbox" });
+    cb.checked = !!on;
+    cb.addEventListener("change", function () { onChange(cb.checked); });
+    return cb;
+  }
+  function actionButtons(list) {
+    var box = el("span", { cls: "actions" });
+    list.forEach(function (a) { box.appendChild(el("button", { cls: "mini", text: a[0], title: a[1], onclick: a[2] })); });
+    return box;
+  }
+  function renameButton(name) {
+    return ["✎", "Rename " + name + " everywhere (expressions, stoichiometry, compartments, links, plots)", function () {
+      var form = el("span", { cls: "inline-form" });
+      var input = el("input", { type: "text", value: name });
+      form.appendChild(input);
+      form.appendChild(el("button", { cls: "mini", text: "OK", onclick: function () { applyOp({ op: "rename", kind: "variable", name: name, newName: input.value.trim() }); } }));
+      this.parentNode.replaceWith(form);
+      input.focus(); input.select();
+    }];
+  }
+  function deleteButton(kind, name) {
+    return ["🗑", "Delete " + name + " (only if nothing uses it)", function () { applyOp({ op: "delete", kind: kind, name: name }); }];
+  }
+  // Small form: fields = [[key, label, placeholder, width]], submit(values)
+  function addForm(title, fields, submit) {
+    var box = el("div", { cls: "addform" });
+    box.appendChild(el("b", { text: title + ": " }));
+    var inputs = {};
+    fields.forEach(function (f) {
+      var inp;
+      if (f.options) {
+        inp = el("select", { title: f.label });
+        f.options.forEach(function (o) { inp.appendChild(el("option", { value: o, text: o })); });
+      } else inp = el("input", { type: "text", placeholder: f.label, title: f.label });
+      if (f.width) inp.style.width = f.width;
+      inputs[f.key] = inp;
+      box.appendChild(inp);
+    });
+    box.appendChild(el("button", { text: "Add", onclick: function () {
+      var v = {};
+      Object.keys(inputs).forEach(function (k) { v[k] = inputs[k].value.trim(); });
+      submit(v);
+    } }));
+    return box;
+  }
+  function stateNames() { return byKind("state").map(function (v) { return v.name; }); }
+
+  function loadComparisonModel(file) {
+    var reader = new FileReader();
+    reader.onload = function () {
+      try {
+        var m = AquCore.readModel(reader.result);
+        var d = AquCore.modelAsDataset(m, file.name);
+        var name = "Model " + d.name, n = 2;
+        while (state.refs.some(function (x) { return x.name === name; })) name = "Model " + d.name + " (" + (n++) + ")";
+        state.refs.push({ name: name, entries: d.entries, file: file.name, format: "model", model: m });
+        renderReferences(); showTab("references");
+      } catch (err) { showError("Could not read " + file.name + ": " + err.message); }
+    };
+    reader.readAsText(file, "ISO-8859-1");
+  }
+  function structureSection(p) {
+    state.refs.filter(function (d) { return d.model && d.active !== false; }).forEach(function (d) {
+      var diff = AquCore.structuralDiff(state.model, d.model);
+      p.appendChild(el("h3", { text: "Structure: this model vs " + d.name + " (" + diff.length + " difference" + (diff.length === 1 ? "" : "s") + ")" }));
+      if (!diff.length) { p.appendChild(el("p", { cls: "ok-text", text: "Same variables, formulas, processes, stoichiometry, active lists and links." })); return; }
+      p.appendChild(table(["What", "Name", "This model (" + state.fileName + ")", d.file], diff.map(function (x) {
+        return [x.what, x.name, code(String(x.a)), code(String(x.b))];
+      }), { cls: "small" }));
+    });
+  }
+
+  function loadReferences(file) {
+    var reader = new FileReader();
+    reader.onload = function () {
+      try {
+        var r = AquCore.readReferences(reader.result, file.name);
+        r.datasets.forEach(function (d) {
+          var name = d.name, n = 2;
+          while (state.refs.some(function (x) { return x.name === name; })) name = d.name + " (" + (n++) + ")";
+          state.refs.push({ name: name, entries: d.entries, file: file.name, format: r.format });
+        });
+        if (r.warnings.length) showError(r.warnings.join(" "));
+        if (state.model) { renderReferences(); showTab("references"); }
+        else showError("Reference values from " + file.name + " added (" + r.datasets.length + " data sets). Now load the model (.aqu).");
+      } catch (err) { showError(err.message); }
+    };
+    reader.readAsText(file, "UTF-8"); // reference tables are read as UTF-8
+  }
+
+  function showError(msg) {
+    var box = $("#message");
+    box.textContent = msg;
+    box.hidden = false;
+  }
+
+  // --------------------------------------------------------------- tabs
+
+  var TABS = [["overview", "Overview"], ["graph", "Dependency graph"], ["parameters", "Parameters"],
+              ["variables", "Variables"], ["processes", "Processes"], ["compartments", "Compartments & links"], ["references", "Reference values"],
+              ["listing", "Listing (.prn)"], ["checks", "Checks"], ["changes", "Changes & export"]];
+
+  function buildTabs() {
+    var nav = clear($("#tabs"));
+    TABS.forEach(function (t) {
+      nav.appendChild(el("button", { "data-tab": t[0], text: t[1], onclick: function () { showTab(t[0]); } }));
+    });
+  }
+  function showTab(name) {
+    document.querySelectorAll("#tabs button").forEach(function (b) { b.classList.toggle("active", b.getAttribute("data-tab") === name); });
+    document.querySelectorAll(".panel").forEach(function (p) { p.hidden = p.id !== "panel-" + name; });
+    if (name === "graph") applyZoom();
+  }
+
+  function renderAll() {
+    $("#message").hidden = true;
+    $("#start").hidden = true;
+    $("#app").hidden = false;
+    $("#filename").textContent = state.fileName;
+    renderOverview(); renderGraph(); renderParameters(); renderVariables(); renderProcesses();
+    renderCompartments(); renderReferences(); renderListing(); renderChecks(); renderChanges();
+    var n = (state.history || []).length;
+    $("#edit-toggle").textContent = state.edit ? "Editing – stop" : "Edit model";
+    $("#edit-toggle").classList.toggle("on", !!state.edit);
+    $("#edit-status").textContent = n ? n + " change" + (n > 1 ? "s" : "") + " – not saved" : "";
+    var tb = document.querySelector('#tabs button[data-tab="changes"]');
+    if (tb) tb.textContent = "Changes & export" + (n ? " (" + n + ")" : "");
+  }
+
+  // ------------------------------------------------------------ overview
+
+  function byKind(kind) { return state.model.variables.filter(function (v) { return v.kind === kind; }); }
+
+  function renderOverview() {
+    var m = state.model, p = clear($("#panel-overview"));
+    var checks = AquCore.checks(m, state.graph);
+    p.appendChild(el("h2", { text: "Model overview" }));
+    p.appendChild(el("p", { cls: "muted", text: (m.header.join(" ") || "AQUASIM") + " · file " + state.fileName }));
+    var cards = el("div", { cls: "cards" });
+    [["Parameters (constants)", byKind("constant").length, "parameters"],
+     ["Formula variables", byKind("formula").length, "variables"],
+     ["State variables", byKind("state").length, "variables"],
+     ["Program variables", byKind("program").length, "variables"],
+     ["Processes", m.processes.length, "processes"],
+     ["Compartments", m.compartments.length, "compartments"],
+     ["Links", m.links.length, "compartments"],
+     ["Checks", checks.length, "checks"]].forEach(function (c) {
+      cards.appendChild(el("button", { cls: "card", onclick: function () { showTab(c[2]); } },
+        [el("span", { cls: "num", text: String(c[1]) }), el("span", { text: c[0] })]));
+    });
+    p.appendChild(cards);
+    p.appendChild(temperatureBox());
+    m.compartments.forEach(function (c) {
+      var type = c.kind === "biofilm" ? "Biofilm reactor" : c.kind === "mixed" ? "Mixed reactor" : c.tag;
+      var box = el("div", { cls: "box" });
+      box.appendChild(el("h3", null, [document.createTextNode(c.name + " "), el("span", { cls: "tag", text: type })]));
+      if (c.description) box.appendChild(el("p", { text: c.description }));
+      box.appendChild(el("p", null, [el("b", { text: "Active variables: " }), document.createTextNode(c.variables.join(", ") || "–")]));
+      box.appendChild(el("p", null, [el("b", { text: "Active processes: " }), document.createTextNode(c.processes.join(", ") || "–")]));
+      if (c.kind === "biofilm") box.appendChild(el("p", { cls: "muted", text: "Grid points: " + c.gridPoints + " · film surface: " + c.surface + " · detachment velocity: " + c.detach }));
+      p.appendChild(box);
+    });
+    m.links.forEach(function (l) {
+      p.appendChild(el("div", { cls: "box" }, [el("h3", null, [document.createTextNode(l.name + " "), el("span", { cls: "tag", text: "Link" })]),
+        el("p", { text: (l.comp1 || "?") + " ↔ " + (l.comp2 || "?") + (l.description ? " – " + l.description : "") })]));
+    });
+    p.appendChild(el("p", { cls: "muted", text: "Start with the dependency graph: click a parameter to see everything it influences, or a process to see every parameter it depends on." }));
+  }
+
+  // ------------------------------------------------------------- graph
+
+  var COLS = ["Parameters", "Read: state & program variables", "Formula variables", "Processes", "Changed: state variables", "Compartments & links"];
+  var NODE_H = 18, GAP = 4, COL_W = 170, COL_GAP = 46, TOP = 40;
+
+  function graphNodes() {
+    var m = state.model, nodes = {};
+    function add(id, col, label, kind, obj) { nodes[id] = { id: id, col: col, label: label, kind: kind, obj: obj }; }
+    m.variables.forEach(function (v) {
+      if (v.kind === "constant") add("var:" + v.name, 0, v.name + " = " + v.value + (v.unit ? " " + v.unit : ""), "constant", v);
+      else if (v.kind === "formula") add("var:" + v.name, 2, v.name, "formula", v);
+      else if (v.kind === "state") { add("var:" + v.name, 1, v.name, "state", v); add("state:" + v.name, 4, v.name, "state", v); }
+      else add("var:" + v.name, 1, v.name, v.kind, v);
+    });
+    m.processes.forEach(function (p) { add("proc:" + p.name, 3, p.name, "process", p); });
+    m.compartments.forEach(function (c) { add("comp:" + c.name, 5, c.name, "compartment", c); });
+    m.links.forEach(function (l) { add("link:" + l.name, 5, l.name, "link", l); });
+    return nodes;
+  }
+
+  function layout(nodes, edges) {
+    var cols = [[], [], [], [], [], []];
+    Object.keys(nodes).forEach(function (id) { cols[nodes[id].col].push(nodes[id]); });
+    cols.forEach(function (c) { c.sort(function (a, b) { return a.label.toUpperCase() < b.label.toUpperCase() ? -1 : 1; }); });
+    var nb = {};
+    edges.forEach(function (e) {
+      if (!nodes[e.from] || !nodes[e.to]) return;
+      (nb[e.from] = nb[e.from] || []).push(e.to);
+      (nb[e.to] = nb[e.to] || []).push(e.from);
+    });
+    function place() { cols.forEach(function (c) { c.forEach(function (n, i) { n.y = TOP + i * (NODE_H + GAP); n.x = n.col * (COL_W + COL_GAP) + 10; }); }); }
+    place();
+    // Barycentre sweeps to reduce crossings (processes as anchor).
+    for (var it = 0; it < 6; it++) {
+      var order = it % 2 ? [4, 5, 2, 1, 0] : [2, 4, 1, 0, 5];
+      order.forEach(function (ci) {
+        cols[ci].forEach(function (n) {
+          var ys = (nb[n.id] || []).filter(function (o) { return nodes[o].col !== ci; }).map(function (o) { return nodes[o].y; });
+          n.bary = ys.length ? ys.reduce(function (a, b) { return a + b; }, 0) / ys.length : n.y;
+        });
+        cols[ci].sort(function (a, b) { return a.bary - b.bary; });
+        place();
+      });
+    }
+    var height = TOP + Math.max.apply(null, cols.map(function (c) { return c.length; })) * (NODE_H + GAP) + 20;
+    return { width: 6 * COL_W + 5 * COL_GAP + 20, height: height };
+  }
+
+  function stoichSign(coef) {
+    var c = String(coef || "").trim();
+    return c.charAt(0) === "-" ? "neg" : "pos";
+  }
+
+  function renderGraph() {
+    var p = clear($("#panel-graph"));
+    var nodes = graphNodes(), edges = state.graph.edges.filter(function (e) { return nodes[e.from] && nodes[e.to]; });
+    state.nodes = nodes; state.edges = edges;
+    var size = layout(nodes, edges);
+
+    var bar = el("div", { cls: "toolbar" });
+    var search = el("input", { type: "search", placeholder: "Find a variable, process …", list: "node-names" });
+    var dl = el("datalist", { id: "node-names" });
+    Object.keys(nodes).forEach(function (id) { if (id.indexOf("state:") !== 0) dl.appendChild(el("option", { value: nodes[id].obj.name })); });
+    search.addEventListener("change", function () {
+      var name = search.value.trim();
+      var id = ["var:", "proc:", "comp:", "link:"].map(function (pfx) { return pfx + name; }).filter(function (i) { return nodes[i]; })[0];
+      if (id) { select(id); scrollToNode(id); }
+    });
+    var chain = el("label", null, [el("input", { type: "checkbox", checked: "checked", onchange: function (ev) { state.chain = ev.target.checked; highlight(); } }),
+      document.createTextNode(" whole chain (otherwise direct neighbours only)")]);
+    bar.appendChild(search); bar.appendChild(dl); bar.appendChild(chain);
+    bar.appendChild(el("button", { text: "−", title: "Zoom out", onclick: function () { zoom(0.8); } }));
+    bar.appendChild(el("button", { text: "+", title: "Zoom in", onclick: function () { zoom(1.25); } }));
+    bar.appendChild(el("button", { text: "Clear selection", onclick: function () { select(null); } }));
+    p.appendChild(bar);
+    var legend = el("div", { cls: "legend" });
+    [["constant", "parameter (constant)"], ["state", "state variable"], ["program", "program variable"], ["formula", "formula variable"],
+     ["process", "process"], ["compartment", "compartment / link"]].forEach(function (k) {
+      legend.appendChild(el("span", null, [el("i", { cls: "sw " + k[0] }), document.createTextNode(k[1])]));
+    });
+    legend.appendChild(el("span", null, [el("i", { cls: "sw tvar" }), document.createTextNode("temperature / pH")]));
+    legend.appendChild(el("span", null, [el("i", { cls: "sw tdep" }), document.createTextNode("depends on temperature / pH")]));
+    legend.appendChild(el("span", null, [el("i", { cls: "ln pos" }), document.createTextNode("produced (stoichiometry > 0)")]));
+    legend.appendChild(el("span", null, [el("i", { cls: "ln neg" }), document.createTextNode("consumed (stoichiometry < 0)")]));
+    p.appendChild(legend);
+
+    var wrap = el("div", { cls: "graph-wrap" });
+    var s = svg("svg", { width: size.width, height: size.height, viewBox: "0 0 " + size.width + " " + size.height, id: "graph-svg" });
+    state.svgSize = size;
+    COLS.forEach(function (t, i) {
+      var tx = svg("text", { x: i * (COL_W + COL_GAP) + 10, y: 20, "class": "colhead" });
+      tx.textContent = t; s.appendChild(tx);
+    });
+    var gE = svg("g", { "class": "edges" }), gN = svg("g", { "class": "nodes" });
+    edges.forEach(function (e) {
+      var a = nodes[e.from], b = nodes[e.to], d;
+      var y1 = a.y + NODE_H / 2, y2 = b.y + NODE_H / 2;
+      if (a.col < b.col) {
+        var x1 = a.x + COL_W, x2 = b.x, dx = (x2 - x1) / 2;
+        d = "M" + x1 + "," + y1 + " C" + (x1 + dx) + "," + y1 + " " + (x2 - dx) + "," + y2 + " " + x2 + "," + y2;
+      } else { // same column: arc on the right side
+        var xr = a.x + COL_W, bulge = 20 + Math.min(40, Math.abs(y2 - y1) / 6);
+        d = "M" + xr + "," + y1 + " C" + (xr + bulge) + "," + y1 + " " + (xr + bulge) + "," + y2 + " " + xr + "," + y2;
+      }
+      var cls = "edge " + (e.role === "stoichiometry" ? stoichSign(e.coefficient) : e.role);
+      var path = svg("path", { d: d, "class": cls });
+      var title = svg("title");
+      title.textContent = e.from.replace(/^\w+:/, "") + " → " + e.to.replace(/^\w+:/, "") + " (" + e.role +
+        (e.coefficient ? ": " + e.coefficient : e.where ? ", " + e.where : "") + ")";
+      path.appendChild(title);
+      e.el = path;
+      gE.appendChild(path);
+    });
+    Object.keys(nodes).forEach(function (id) {
+      var n = nodes[id];
+      var vi = n.obj && state.desc.variables[n.obj.name];
+      var tcls = "";
+      if (vi && (vi.isTemperature || vi.isPH)) tcls = " tvar";
+      else if ((vi && (vi.dependsOnT || vi.dependsOnPH)) || (n.kind === "process" && (state.desc.processesT[n.obj.name] || state.desc.processesPH[n.obj.name]))) tcls = " tdep";
+      var g = svg("g", { "class": "node " + n.kind + tcls, transform: "translate(" + n.x + "," + n.y + ")" });
+      g.appendChild(svg("rect", { width: COL_W, height: NODE_H, rx: 4 }));
+      var t = svg("text", { x: 6, y: 13 });
+      t.textContent = n.label.length > 27 ? n.label.slice(0, 26) + "…" : n.label;
+      g.appendChild(t);
+      var title = svg("title");
+      title.textContent = n.label + (n.obj.description ? "\n" + n.obj.description : "") +
+        (n.obj.expression ? "\n= " + n.obj.expression : "") + (n.obj.rate ? "\nrate = " + n.obj.rate : "");
+      g.appendChild(title);
+      g.addEventListener("click", function (ev) { ev.stopPropagation(); select(id); });
+      n.el = g;
+      gN.appendChild(g);
+    });
+    s.appendChild(gE); s.appendChild(gN);
+    s.addEventListener("click", function () { select(null); });
+    wrap.appendChild(s);
+    var side = el("aside", { id: "details" }, [el("p", { cls: "muted", text: "Click a node to see its details, what it depends on and what it influences." })]);
+    p.appendChild(el("div", { cls: "graph-area" }, [wrap, side]));
+    state.fitPending = true;
+    applyZoom();
+  }
+
+  function zoom(f) { state.zoom = Math.max(0.3, Math.min(2.5, state.zoom * f)); applyZoom(); }
+  function applyZoom() {
+    var s = $("#graph-svg");
+    if (!s) return;
+    var w = $(".graph-wrap");
+    if (state.fitPending && w && w.clientWidth) { // fit the width when the graph is first shown
+      state.fitPending = false;
+      state.zoom = Math.max(0.5, Math.min(1, (w.clientWidth - 4) / state.svgSize.width));
+    }
+    s.setAttribute("width", state.svgSize.width * state.zoom);
+    s.setAttribute("height", state.svgSize.height * state.zoom);
+  }
+  function scrollToNode(id) {
+    var n = state.nodes[id], w = $(".graph-wrap");
+    if (n && w) w.scrollTo({ top: n.y * state.zoom - 100, left: Math.max(0, n.x * state.zoom - 200), behavior: "smooth" });
+  }
+
+  function twin(id) {
+    if (id.indexOf("var:") === 0 && state.nodes["state:" + id.slice(4)]) return "state:" + id.slice(4);
+    if (id.indexOf("state:") === 0) return "var:" + id.slice(6);
+    return null;
+  }
+
+  function reach(start, forward, deep) {
+    var seen = {}, stack = [start];
+    seen[start] = true;
+    while (stack.length) {
+      var cur = stack.pop();
+      state.edges.forEach(function (e) {
+        var a = forward ? e.from : e.to, b = forward ? e.to : e.from;
+        if (a === cur && !seen[b]) { seen[b] = true; if (deep) stack.push(b); }
+      });
+    }
+    delete seen[start];
+    return seen;
+  }
+
+  function select(id) {
+    state.selected = id;
+    highlight();
+    renderDetails();
+  }
+
+  function highlight() {
+    var s = $("#graph-svg");
+    if (!s) return;
+    var id = state.selected;
+    s.classList.toggle("dim", !!id);
+    if (!id) {
+      Object.keys(state.nodes).forEach(function (k) { state.nodes[k].el.classList.remove("on", "sel"); });
+      state.edges.forEach(function (e) { e.el.classList.remove("on"); });
+      return;
+    }
+    var ids = [id], tw = twin(id);
+    if (tw) ids.push(tw);
+    var up = {}, down = {};
+    ids.forEach(function (x) {
+      var u = reach(x, false, state.chain), d = reach(x, true, state.chain);
+      Object.keys(u).forEach(function (k) { up[k] = true; });
+      Object.keys(d).forEach(function (k) { down[k] = true; });
+    });
+    var on = {};
+    ids.forEach(function (x) { on[x] = true; });
+    Object.keys(up).concat(Object.keys(down)).forEach(function (k) { on[k] = true; });
+    Object.keys(state.nodes).forEach(function (k) {
+      state.nodes[k].el.classList.toggle("on", !!on[k]);
+      state.nodes[k].el.classList.toggle("sel", ids.indexOf(k) >= 0);
+    });
+    state.edges.forEach(function (e) {
+      var active = (on[e.from] && on[e.to]) &&
+        ((up[e.from] || ids.indexOf(e.from) >= 0) && (up[e.to] || ids.indexOf(e.to) >= 0) ||
+         (down[e.to] || ids.indexOf(e.to) >= 0) && (down[e.from] || ids.indexOf(e.from) >= 0));
+      e.el.classList.toggle("on", !!active);
+    });
+    state.up = up; state.down = down;
+  }
+
+  function nameList(ids, filterPrefix) {
+    var names = Object.keys(ids).filter(function (k) { return !filterPrefix || filterPrefix.some(function (p) { return k.indexOf(p) === 0; }); })
+      .map(function (k) { return k.replace(/^\w+:/, ""); });
+    var uniq = {}; names.forEach(function (n) { uniq[n] = true; });
+    return Object.keys(uniq).sort(function (a, b) { return a.toUpperCase() < b.toUpperCase() ? -1 : 1; });
+  }
+
+  function renderDetails() {
+    var box = clear($("#details"));
+    var id = state.selected;
+    if (!id) { box.appendChild(el("p", { cls: "muted", text: "Click a node to see its details, what it depends on and what it influences." })); return; }
+    var n = state.nodes[id], o = n.obj;
+    box.appendChild(el("h3", { text: o.name }));
+    box.appendChild(el("p", { cls: "tag", text: n.kind }));
+    if (o.description) box.appendChild(el("p", { text: o.description }));
+    var dl = el("dl");
+    function row(k, v) { if (v != null && v !== "") { dl.appendChild(el("dt", { text: k })); dl.appendChild(el("dd", null, [code(String(v))])); } }
+    if (n.kind === "constant") { row("Value", o.value + (o.unit ? " " + o.unit : "")); row("Range", "[" + o.min + ", " + o.max + "]"); row("Sensitivity analysis", o.sens ? "active" : "inactive"); }
+    if (n.kind === "formula") { row("Expression", o.expression); row("Unit", o.unit); }
+    if (n.kind === "state") { row("Unit", o.unit); }
+    if (n.kind === "program") { row("Reference", o.reference); }
+    if (n.kind === "process") {
+      row("Rate", o.rate);
+      (o.stoichiometry || []).forEach(function (s) { row("ν " + s.variable, s.coefficient); });
+    }
+    if (n.kind === "compartment") { row("Active variables", o.variables.join(", ")); row("Active processes", o.processes.join(", ")); }
+    box.appendChild(dl);
+    var up = state.up || {}, down = state.down || {};
+    var params = nameList(up, ["var:"]).filter(function (nm) { var v = state.model.variables.filter(function (x) { return x.name === nm; })[0]; return v && v.kind === "constant"; });
+    if (params.length) {
+      box.appendChild(el("h4", { text: (state.chain ? "All parameters behind it" : "Parameters used directly") + " (" + params.length + ")" }));
+      box.appendChild(table(["Parameter", "Value", "Unit"], params.map(function (nm) {
+        var v = state.model.variables.filter(function (x) { return x.name === nm; })[0];
+        return [v.name, v.value, v.unit];
+      }), { cls: "small" }));
+    }
+    var dependsOn = nameList(up, ["var:", "proc:", "comp:", "state:"]).filter(function (x) { return params.indexOf(x) < 0; });
+    if (dependsOn.length) box.appendChild(el("p", null, [el("b", { text: "Depends on: " }), document.createTextNode(dependsOn.join(", "))]));
+    var influences = nameList(down, ["var:", "proc:", "comp:", "state:", "link:"]);
+    if (influences.length) box.appendChild(el("p", null, [el("b", { text: "Influences: " }), document.createTextNode(influences.join(", "))]));
+    if (!dependsOn.length && !params.length && !influences.length) box.appendChild(el("p", { cls: "muted", text: "Not connected to anything in the model." }));
+  }
+
+  // --------------------------------------------------------- parameters
+
+  function usersOf(name) {
+    var out = {};
+    state.graph.edges.forEach(function (e) { if (e.from === "var:" + name) out[e.to.replace(/^\w+:/, "")] = true; });
+    return Object.keys(out);
+  }
+
+  function goto(name) {
+    var id = ["var:", "proc:", "comp:", "link:"].map(function (p) { return p + name; }).filter(function (i) { return state.nodes[i]; })[0];
+    if (!id) return;
+    showTab("graph"); select(id); scrollToNode(id);
+  }
+  function nameLink(name) { return el("a", { href: "#", text: name, onclick: function (ev) { ev.preventDefault(); goto(name); } }); }
+
+  function renderParameters() {
+    var p = clear($("#panel-parameters"));
+    p.appendChild(el("h2", { text: "Parameters (constant variables)" }));
+    p.appendChild(el("p", { cls: "muted", text: "The values stored in the model file – the defaults anyone gets who receives this model. Sorted by category (same order in Parameters, Variables, Reference values and Checks). Click a name to see it in the dependency graph." }));
+    p.appendChild(temperatureBox());
+    var filter = el("input", { type: "search", placeholder: "Filter by name, unit or description" });
+    var onlySens = el("input", { type: "checkbox" });
+    p.appendChild(el("div", { cls: "toolbar" }, [filter, el("label", null, [onlySens, document.createTextNode(" only with sensitivity analysis active")]),
+      el("button", { text: "Download CSV", onclick: downloadParametersCsv })]));
+    if (state.edit) p.appendChild(addForm("New constant", [
+      { key: "name", label: "name", width: "10em" }, { key: "value", label: "value", width: "7em" }, { key: "unit", label: "unit", width: "8em" },
+      { key: "description", label: "description", width: "22em" }, { key: "min", label: "min (0)", width: "5em" }, { key: "max", label: "max", width: "5em" }],
+      function (v) { applyOp({ op: "add", kind: "constant", name: v.name, value: v.value, unit: v.unit, description: v.description, min: v.min, max: v.max }); }));
+    var holder = el("div");
+    p.appendChild(holder);
+    function draw() {
+      var q = filter.value.trim().toLowerCase();
+      var vars = sortVars(byKind("constant").filter(function (v) {
+        return (!q || (v.name + " " + v.unit + " " + v.description + " " + info(v.name).classLabel).toLowerCase().indexOf(q) >= 0) && (!onlySens.checked || v.sens);
+      }));
+      var head = ["Name", "Value", "Unit", "Class", "Group", "T / pH / I", "Description", "Range", "Sensitivity", "Used in"];
+      if (state.edit) head.push("");
+      clear(holder).appendChild(groupedTable(head, vars, function (v) {
+        var users = usersOf(v.name), i = info(v.name);
+        function set(field) { return function (val) { return applyOp({ op: "set", kind: "variable", name: v.name, field: field, value: val }); }; }
+        var range = state.edit ? el("span", null, [editable(v.min, set("min")), document.createTextNode(" … "), editable(v.max, set("max"))])
+                               : v.min + " … " + v.max;
+        var row = [nameLink(v.name), el("td", { cls: "num" }, [editable(v.value, set("value"))]), editable(v.unit, set("unit")), classText(v.name), i.group || "–",
+                tpBadges(v.name), editable(v.description, set("description")), range,
+                editFlag(v.sens, function (on) { applyOp({ op: "set", kind: "variable", name: v.name, field: "sens", value: on }); }),
+                users.length ? users.join(", ") : el("span", { cls: "warn", text: "not used" })];
+        if (state.edit) row.push(actionButtons([renameButton(v.name), deleteButton("variable", v.name)]));
+        return row;
+      }));
+    }
+    filter.addEventListener("input", draw); onlySens.addEventListener("change", draw);
+    draw();
+  }
+
+  function csvCell(s) { s = String(s == null ? "" : s); return /[;"\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }
+  function download(name, content, type) {
+    var a = el("a", { href: URL.createObjectURL(new Blob([content], { type: type })), download: name });
+    document.body.appendChild(a); a.click(); a.remove();
+  }
+  function baseName() { return state.fileName.replace(/\.[^.]+$/, ""); }
+  function downloadParametersCsv() {
+    var lines = [["category", "class", "group", "name", "value", "unit", "temperature_ph", "description", "minimum", "maximum", "sensitivity", "used_in"].join(";")];
+    sortVars(byKind("constant")).forEach(function (v) {
+      var i = info(v.name);
+      lines.push([i.categoryLabel, i.classLabel, i.group, v.name, v.value, v.unit, tpBadges(v.name).textContent, v.description, v.min, v.max, v.sens ? "active" : "inactive", usersOf(v.name).join(", ")].map(csvCell).join(";"));
+    });
+    download(baseName() + "_parameters.csv", "﻿" + lines.join("\r\n") + "\r\n", "text/csv;charset=utf-8");
+  }
+
+  // ---------------------------------------------------------- variables
+
+  function renderVariables() {
+    var p = clear($("#panel-variables"));
+    p.appendChild(el("h2", { text: "Variables (formula, state and program variables)" }));
+    p.appendChild(el("p", { cls: "muted", text: "Same categories and order as the parameters. Constant variables are in the tab Parameters." }));
+    if (state.edit) {
+      p.appendChild(addForm("New formula variable", [{ key: "name", label: "name", width: "10em" }, { key: "expression", label: "expression", width: "26em" },
+        { key: "unit", label: "unit", width: "8em" }, { key: "description", label: "description", width: "18em" }],
+        function (v) { applyOp({ op: "add", kind: "formula", name: v.name, expression: v.expression, unit: v.unit, description: v.description }); }));
+      p.appendChild(addForm("New state variable (dynamic volume state variable)", [{ key: "name", label: "name", width: "10em" },
+        { key: "unit", label: "unit", width: "8em" }, { key: "description", label: "description", width: "22em" }],
+        function (v) { applyOp({ op: "add", kind: "state", name: v.name, unit: v.unit, description: v.description }); }));
+    }
+    var vars = sortVars(state.model.variables.filter(function (v) { return v.kind !== "constant"; }));
+    var vhead = ["Name", "Type", "Class", "Group", "T / pH / I", "Expression / reference", "Unit", "Description", "Used in / changed by"];
+    if (state.edit) vhead.push("");
+    p.appendChild(groupedTable(vhead, vars, function (v) {
+      var i = info(v.name), what, use;
+      function set(field) { return function (val) { return applyOp({ op: "set", kind: "variable", name: v.name, field: field, value: val }); }; }
+      if (v.kind === "formula") { what = editable(v.expression, set("expression"), { mono: true }); use = usersOf(v.name).join(", ") || (state.graph.inPlots[v.name] ? "plots only" : "–"); }
+      else if (v.kind === "state") {
+        what = v.stateType;
+        use = state.model.processes.filter(function (pr) { return (pr.stoichiometry || []).some(function (s) { return s.variable === v.name; }); }).map(function (pr) { return pr.name; }).join(", ") || "–";
+      } else if (v.kind === "program") { what = v.reference; use = usersOf(v.name).join(", ") || "–"; }
+      else { what = v.raw.slice(2).join(" | "); use = ""; }
+      var editableKind = v.kind === "formula" || v.kind === "state";
+      var row = [nameLink(v.name), v.kind, classText(v.name), i.group || "–", tpBadges(v.name), what,
+        editableKind ? editable(v.unit, set("unit")) : v.unit, editableKind || v.kind === "program" ? editable(v.description, set("description")) : v.description, use];
+      if (state.edit) row.push(editableKind ? actionButtons([renameButton(v.name), deleteButton("variable", v.name)]) : "");
+      return row;
+    }));
+  }
+
+  // ---------------------------------------------------------- processes
+
+  function renderProcesses() {
+    var p = clear($("#panel-processes")), m = state.model;
+    p.appendChild(el("h2", { text: "Processes – stoichiometric matrix" }));
+    p.appendChild(el("p", { cls: "muted", text: "Rows: processes; columns: state variables; cells: stoichiometric coefficients (red = consumed, green = produced); last column: rate." +
+      (state.edit ? " Edit mode: click a cell to change, add or (empty) remove a coefficient." : "") }));
+    if (state.edit) {
+      p.appendChild(addForm("New dynamic process", [{ key: "name", label: "name", width: "12em" }, { key: "rate", label: "rate expression", width: "30em" },
+        { key: "description", label: "description", width: "18em" }],
+        function (v) { applyOp({ op: "add", kind: "process", name: v.name, rate: v.rate, description: v.description }); }));
+    }
+    var cols = [];
+    m.processes.forEach(function (pr) { (pr.stoichiometry || []).forEach(function (s) { if (cols.indexOf(s.variable) < 0) cols.push(s.variable); }); });
+    (state.extraCols || []).forEach(function (v) { if (cols.indexOf(v) < 0 && stateNames().indexOf(v) >= 0) cols.push(v); });
+    var order = [];
+    m.compartments.forEach(function (c) { c.variables.forEach(function (v) { if (cols.indexOf(v) >= 0 && order.indexOf(v) < 0) order.push(v); }); });
+    cols.forEach(function (v) { if (order.indexOf(v) < 0) order.push(v); });
+    if (state.edit) {
+      var free = stateNames().filter(function (v) { return order.indexOf(v) < 0; });
+      if (free.length) {
+        var sel = el("select");
+        free.forEach(function (v) { sel.appendChild(el("option", { value: v, text: v })); });
+        p.appendChild(el("div", { cls: "addform" }, [el("b", { text: "Add a column for: " }), sel,
+          el("button", { text: "Add column", onclick: function () { state.extraCols = (state.extraCols || []).concat([sel.value]); renderProcesses(); } })]));
+      }
+    }
+    var t = el("table", { cls: "data matrix" });
+    t.appendChild(el("thead", null, [el("tr", null, [el("th", { text: "Process" })].concat(order.map(function (v) { return el("th", { cls: "vert" }, [el("span", { text: v })]); }))
+      .concat([el("th", { text: "Rate" })]).concat(state.edit ? [el("th")] : []))]));
+    var tb = el("tbody");
+    m.processes.forEach(function (pr) {
+      var tr = el("tr");
+      tr.appendChild(el("td", { title: pr.description }, [nameLink(pr.name)]));
+      order.forEach(function (v) {
+        var s = (pr.stoichiometry || []).filter(function (x) { return x.variable === v; })[0];
+        var commit = function (val) { return applyOp({ op: "stoich", process: pr.name, variable: v, coefficient: val }); };
+        if (state.edit && pr.kind === "dynamic") tr.appendChild(el("td", { cls: "coef " + (s ? stoichSign(s.coefficient) : "") }, [editable(s ? s.coefficient : "", commit, { mono: true })]));
+        else tr.appendChild(s ? el("td", { cls: "coef " + stoichSign(s.coefficient), text: s.coefficient }) : el("td"));
+      });
+      tr.appendChild(el("td", null, [state.edit && pr.kind === "dynamic" ?
+        editable(pr.rate || "", function (val) { return applyOp({ op: "set", kind: "process", name: pr.name, field: "rate", value: val }); }, { mono: true }) : code(pr.rate || "")]));
+      if (state.edit) tr.appendChild(el("td", null, [actionButtons([deleteButton("process", pr.name)])]));
+      tb.appendChild(tr);
+    });
+    t.appendChild(tb);
+    p.appendChild(el("div", { cls: "scroll-x" }, [t]));
+    p.appendChild(el("h3", { text: "Descriptions" }));
+    p.appendChild(table(["Process", "Description", "Active in"], m.processes.map(function (pr) {
+      return [pr.name, editable(pr.description, function (val) { return applyOp({ op: "set", kind: "process", name: pr.name, field: "description", value: val }); }),
+        m.compartments.filter(function (c) { return c.processes.indexOf(pr.name) >= 0; }).map(function (c) { return c.name; }).join(", ") || "–"];
+    })));
+  }
+
+  // ------------------------------------------------------- compartments
+
+  function renderCompartments() {
+    var p = clear($("#panel-compartments")), m = state.model;
+    p.appendChild(el("h2", { text: "Compartments" }));
+    if (state.edit) {
+      p.appendChild(addForm("New mixed reactor", [{ key: "name", label: "name", width: "12em" }, { key: "volume", label: "volume", width: "8em" },
+        { key: "inflow", label: "inflow (0)", width: "8em" }, { key: "description", label: "description", width: "18em" }],
+        function (v) { applyOp({ op: "add", kind: "mixcomp", name: v.name, volume: v.volume, inflow: v.inflow, description: v.description }); }));
+      p.appendChild(addForm("New biofilm reactor (unconfined, rigid matrix, liquid pores)", [{ key: "name", label: "name", width: "12em" },
+        { key: "volume", label: "bulk volume", width: "7em" }, { key: "surface", label: "film surface", width: "7em" }, { key: "gridPoints", label: "grid points (10)", width: "7em" },
+        { key: "inflow", label: "inflow (0)", width: "6em" }, { key: "detach", label: "detachment velocity (0)", width: "10em" }, { key: "description", label: "description", width: "14em" }],
+        function (v) { applyOp({ op: "add", kind: "filmcomp", name: v.name, volume: v.volume, surface: v.surface, gridPoints: v.gridPoints || "10", inflow: v.inflow, detach: v.detach, description: v.description }); }));
+    }
+    m.compartments.forEach(function (c) {
+      var title = el("h3", { text: c.name + " – " + (c.kind === "biofilm" ? "Biofilm Reactor Compartment" : c.kind === "mixed" ? "Mixed Reactor Compartment" : c.tag) + " " });
+      if (state.edit) title.appendChild(actionButtons([deleteButton("compartment", c.name)]));
+      p.appendChild(title);
+      function set(field) { return function (val) { return applyOp({ op: "set", kind: "compartment", name: c.name, field: field, value: val }); }; }
+      p.appendChild(el("p", null, [editable(c.description, set("description"))]));
+      if (c.kind !== "biofilm" && c.kind !== "mixed") { p.appendChild(el("pre", { text: JSON.stringify(c.raw, null, 1) })); return; }
+      var settings = [["Compartment index", editable(c.index, set("index"))]];
+      if (state.edit) {
+        var vbox = el("div", { cls: "checklist" });
+        stateNames().forEach(function (v) {
+          var cb = el("input", { type: "checkbox" });
+          cb.checked = c.variables.indexOf(v) >= 0;
+          cb.addEventListener("change", function () {
+            applyOp({ op: "active", compartment: c.name, list: "variables", name: v, on: cb.checked, particulate: /^X/.test(v) });
+          });
+          vbox.appendChild(el("label", null, [cb, document.createTextNode(" " + v)]));
+        });
+        var pbox = el("div", { cls: "checklist" });
+        m.processes.forEach(function (pr) {
+          var cb = el("input", { type: "checkbox" });
+          cb.checked = c.processes.indexOf(pr.name) >= 0;
+          cb.addEventListener("change", function () { applyOp({ op: "active", compartment: c.name, list: "processes", name: pr.name, on: cb.checked }); });
+          pbox.appendChild(el("label", null, [cb, document.createTextNode(" " + pr.name)]));
+        });
+        settings.push(["Active variables", vbox], ["Active processes", pbox]);
+      } else settings.push(["Active variables", c.variables.join(", ")], ["Active processes", c.processes.join(", ")]);
+      settings.push(["Inflow", editable(c.inflow, set("inflow"), { mono: true })]);
+      if (c.kind === "mixed") settings.push(["Volume", editable(c.volume, set("volume"), { mono: true })]);
+      if (c.kind === "biofilm") settings = settings.concat([
+        ["Reactor type", c.confined === "FALSE" ? "unconfined" : "confined (not verified)"],
+        [c.confined === "FALSE" ? "Bulk volume" : "Volume (not verified)", c.confined === "FALSE" ? editable(c.volume1, set("volume1"), { mono: true }) : c.volume1],
+        ["Pore volume", c.flag15 === "FALSE" ? "liquid phase only" : c.flag15 + " (not verified)"],
+        ["Biofilm matrix", c.flag16 === "FALSE" ? "rigid" : c.flag16 + " (not verified)"],
+        ["Detachment velocity", editable(c.detach, set("detach"), { mono: true })], ["Film surface", editable(c.surface, set("surface"), { mono: true })],
+        ["Rate of epsFl", editable(c.rateEpsFl, set("rateEpsFl"), { mono: true })],
+        ["Grid points", el("span", null, [editable(c.gridPoints, set("gridPoints")), document.createTextNode(c.highRes === "FALSE" ? " (low resolution)" : " (high resolution)")])]]);
+      if (state.edit && c.kind === "biofilm") p.appendChild(el("p", { cls: "muted", text: "Activating a variable adds it as particulate (names starting with X) with density 1, otherwise as dissolved with resistance and diffusivity 0 – set the values below." }));
+      p.appendChild(table(["Setting", "Value"], settings, { cls: "small" }));
+      var zones = c.kind === "biofilm" ? [["0", "Bulk Volume"], ["1", "Biofilm Matrix"]] : [["0", "Bulk Volume"]];
+      if (c.inits.length || state.edit) {
+        p.appendChild(el("h4", { text: "Initial conditions" }));
+        p.appendChild(table(["Variable", "Zone", "Initial condition"], c.inits.map(function (i) {
+          return [i.variable, AquCore.zoneName(m, c.name, i.zone), editable(i.value, function (val) { return applyOp({ op: "init", compartment: c.name, variable: i.variable, zone: i.zone, value: val }); }, { mono: true })];
+        }), { cls: "small" }));
+        if (state.edit) p.appendChild(addForm("Initial condition", [{ key: "variable", label: "variable", options: ["L_f"].concat(c.variables) },
+          { key: "zone", label: "zone", options: zones.map(function (z) { return z[0] + " " + z[1]; }) }, { key: "value", label: "value or expression", width: "20em" }],
+          function (v) { applyOp({ op: "init", compartment: c.name, variable: v.variable, zone: v.zone.split(" ")[0], value: v.value }); }));
+      }
+      if (c.loadings.length || state.edit) {
+        p.appendChild(el("h4", { text: "Loadings" }));
+        p.appendChild(table(["Variable", "Loading"], c.loadings.map(function (l) {
+          return [l.variable, editable(l.value, function (val) { return applyOp({ op: "loading", compartment: c.name, variable: l.variable, value: val }); }, { mono: true })];
+        }), { cls: "small" }));
+        if (state.edit) p.appendChild(addForm("Loading", [{ key: "variable", label: "variable", options: c.variables }, { key: "value", label: "loading expression", width: "24em" }],
+          function (v) { applyOp({ op: "loading", compartment: c.name, variable: v.variable, value: v.value }); }));
+      }
+      if (c.kind === "biofilm") {
+        function prop(table, x, field) {
+          return editable(x[field], function (val) { return applyOp({ op: "filmprop", compartment: c.name, table: table, variable: x.variable, field: field, value: val }); }, { mono: true });
+        }
+        p.appendChild(el("h4", { text: "Particulate variables" }));
+        p.appendChild(table(["Variable", "Density", "Surf. att.", "Surf. det.", "Vol. att.", "Vol. det.", "Layer resist.", "Pore diff.", "Matrix diff."],
+          c.particulate.map(function (x) {
+            return [x.variable].concat(["density", "surfAtt", "surfDet", "volAtt", "volDet", "layerResist", "poreDiff", "matrixDiff"].map(function (f) { return prop("particulate", x, f); }));
+          }), { cls: "small" }));
+        p.appendChild(el("h4", { text: "Dissolved variables" }));
+        p.appendChild(table(["Variable", "Layer resistance", "Pore diffusivity"], c.dissolved.map(function (x) {
+          return [x.variable, prop("dissolved", x, "layerResist"), prop("dissolved", x, "poreDiff")];
+        }), { cls: "small" }));
+      }
+    });
+    if (m.links.length || state.edit) {
+      p.appendChild(el("h2", { text: "Links" }));
+      if (state.edit && m.compartments.length) {
+        var compOpts = [];
+        m.compartments.forEach(function (c) {
+          compOpts.push(c.name + " / 0 Bulk Volume");
+          if (c.kind === "biofilm") compOpts.push(c.name + " / 1 Biofilm Base");
+        });
+        p.appendChild(addForm("New diffusive link", [{ key: "name", label: "name", width: "10em" }, { key: "from", label: "from", options: compOpts },
+          { key: "to", label: "to", options: compOpts }, { key: "description", label: "description", width: "16em" }],
+          function (v) {
+            var a = v.from.split(" / "), b = v.to.split(" / ");
+            applyOp({ op: "add", kind: "difflink", name: v.name, comp1: a[0], conn1: a[1].split(" ")[0], comp2: b[0], conn2: b[1].split(" ")[0], description: v.description });
+          }));
+      }
+      m.links.forEach(function (l) {
+        var title = el("h3", { text: l.name + (l.kind === "diffusive" ? " – Diffusive Link " : " – " + l.tag + " ") });
+        if (state.edit) title.appendChild(actionButtons([deleteButton("link", l.name)]));
+        p.appendChild(title);
+        if (l.description) p.appendChild(el("p", { text: l.description }));
+        if (l.kind !== "diffusive") { p.appendChild(el("pre", { text: JSON.stringify(l.raw, null, 1) })); return; }
+        p.appendChild(table(["From", "To"], [[l.comp1 + " (" + AquCore.zoneName(m, l.comp1, l.conn1, "link") + ")", l.comp2 + " (" + AquCore.zoneName(m, l.comp2, l.conn2, "link") + ")"]], { cls: "small" }));
+        p.appendChild(table(["Variable", "Exchange coefficient", "Conversion factor"], l.exchange.map(function (x) {
+          return [x.variable,
+            editable(x.coefficient, function (val) { return applyOp({ op: "exchange", link: l.name, variable: x.variable, coefficient: val, conversion: x.conversion }); }, { mono: true }),
+            editable(x.conversion, function (val) { return applyOp({ op: "exchange", link: l.name, variable: x.variable, coefficient: x.coefficient, conversion: val }); }, { mono: true })];
+        }), { cls: "small" }));
+        if (state.edit) p.appendChild(addForm("Exchange", [{ key: "variable", label: "variable", options: stateNames() }, { key: "coefficient", label: "exchange coefficient", width: "14em" },
+          { key: "conversion", label: "conversion factor (1)", width: "10em" }],
+          function (v) { applyOp({ op: "exchange", link: l.name, variable: v.variable, coefficient: v.coefficient, conversion: v.conversion || "1" }); }));
+      });
+    }
+    // calculations
+    p.appendChild(el("h2", { text: "Calculations" }));
+    if (state.edit) p.appendChild(addForm("New calculation", [{ key: "name", label: "name", width: "10em" }, { key: "number", label: "calc. number (0)", width: "8em" },
+      { key: "initialTime", label: "initial time (0)", width: "8em" }, { key: "stepSize", label: "step size", width: "6em" }, { key: "steps", label: "number of steps", width: "8em" },
+      { key: "description", label: "description", width: "14em" }],
+      function (v) { applyOp({ op: "add", kind: "calc", name: v.name, number: v.number || "0", initialTime: v.initialTime || "0", stepSize: v.stepSize, steps: v.steps, description: v.description }); }));
+    p.appendChild(table(["Name", "Description", "Calc. number", "Initial time", "Steps (size × number)", "Simulation", "Sensitivity", ""], m.calculations.map(function (c) {
+      function set(field) { return function (val) { return applyOp({ op: "set", kind: "calc", name: c.name, field: field, value: val }); }; }
+      var stepsText = c.steps.map(function (st) { return st.size + "×" + st.number; }).join("; ");
+      return [c.name, editable(c.description, set("description")), editable(c.number, set("number")), editable(c.initialTime, set("initialTime")),
+        editable(stepsText, function (val) {
+          var steps = val.split(";").map(function (x) { return x.split(/[×x*]/).map(function (y) { return y.trim(); }); });
+          return applyOp({ op: "steps", calc: c.name, steps: steps });
+        }, { mono: true }),
+        editFlag(c.simActive === "TRUE", function (on) { applyOp({ op: "set", kind: "calc", name: c.name, field: "simActive", value: on }); }),
+        editFlag(c.sensActive === "TRUE", function (on) { applyOp({ op: "set", kind: "calc", name: c.name, field: "sensActive", value: on }); }),
+        state.edit ? actionButtons([deleteButton("calc", c.name)]) : ""];
+    }), { cls: "small" }));
+  }
+
+  // --------------------------------------------------------------- changes
+
+  function latin1Bytes(text) {
+    var bytes = new Uint8Array(text.length), bad = [];
+    for (var i = 0; i < text.length; i++) {
+      var c = text.charCodeAt(i);
+      if (c > 255) { bad.push(text[i]); c = 63; }
+      bytes[i] = c;
+    }
+    return { bytes: bytes, bad: bad };
+  }
+  function changeLog() {
+    var lines = ["Changes made with the AQUASIM model viewer (tools/model_viewer.html)",
+      "Source file: " + state.fileName, "Date: " + new Date().toISOString().slice(0, 19).replace("T", " "), ""];
+    state.history.forEach(function (h, i) { lines.push((i + 1) + ". " + h.label); });
+    lines.push("", "To verify: load the exported file in AQUASIM, print it to a .prn file and drop that file on the viewer (tab Listing) – it must be identical.");
+    return lines.join("\r\n") + "\r\n";
+  }
+  function renderChanges() {
+    var p = clear($("#panel-changes"));
+    if (!state.model) return;
+    p.appendChild(el("h2", { text: "Changes and export" }));
+    if (!state.edit) p.appendChild(el("p", null, [document.createTextNode("Switch on "), el("button", { text: "Edit model", onclick: function () { setEditMode(true); } }),
+      document.createTextNode(" to change values, formulas, processes, compartments, links and calculations directly in the tables.")]));
+    var h = state.history || [];
+    p.appendChild(el("h3", { text: "Changes (" + h.length + ")" }));
+    if (h.length) {
+      var ol = el("ol");
+      h.forEach(function (x) { ol.appendChild(el("li", { text: x.label })); });
+      p.appendChild(ol);
+      p.appendChild(el("div", { cls: "toolbar" }, [el("button", { text: "Undo last change", onclick: undo }),
+        el("button", { text: "Download change log", onclick: function () { download(baseName() + "_changes.txt", changeLog(), "text/plain;charset=utf-8"); } })]));
+    } else p.appendChild(el("p", { cls: "muted", text: "No changes yet." }));
+    var v = AquCore.validate(state.model);
+    p.appendChild(el("h3", { text: "Check before export" }));
+    if (!v.errors.length && !v.warnings.length) p.appendChild(el("p", { cls: "ok-text", text: "No problems found." }));
+    if (v.errors.length) p.appendChild(table(["Error (blocks the export)"], v.errors.map(function (e) { return [e]; }), { cls: "small errors" }));
+    if (v.warnings.length) p.appendChild(table(["Warning"], v.warnings.map(function (e) { return [e]; }), { cls: "small" }));
+    var nameIn = el("input", { type: "text", value: baseName().replace(/_edited$/, "") + "_edited.aqu" });
+    nameIn.style.width = "26em";
+    var btn = el("button", { cls: "primary", text: "Export .aqu", onclick: function () {
+      var check = AquCore.validate(state.model);
+      if (check.errors.length) { showError("Export blocked: " + check.errors.length + " error(s) – see Changes & export."); return; }
+      var enc = latin1Bytes(state.text);
+      if (enc.bad.length) { showError("These characters cannot be stored in an AQUASIM file (Latin-1): " + enc.bad.join(" ")); return; }
+      download(nameIn.value || "model_edited.aqu", enc.bytes, "application/octet-stream");
+    } });
+    if (v.errors.length) btn.disabled = true;
+    p.appendChild(el("div", { cls: "toolbar" }, [document.createTextNode("File name "), nameIn, btn]));
+    p.appendChild(el("div", { cls: "box" }, [
+      el("p", null, [el("b", { text: "Verify every exported file in AQUASIM: " }), document.createTextNode("open it, print it (File › Print to file, .prn) and drop the .prn on this page. The Listing tab compares it line by line with the model you edited – it must be identical. Only then is it certain that AQUASIM reads the model as you built it.")]),
+      el("p", { cls: "muted", text: "Objects are written in the layouts verified against AQUASIM printouts (constants, formula and dynamic volume state variables, dynamic processes, mixed reactors, unconfined biofilm reactors with rigid matrix, diffusive links, calculations). A new model starts from the empty system of AQUASIM 2.1g." })]));
+  }
+
+  // ---------------------------------------------------- reference values
+
+  var REL_TEXT = { equal: "same value", differs: "different value", unit: "different unit", text: "not a number", none: "not in data set" };
+
+  // Built-in data sets: <script id="ref-builtin"> (tools/update_viewer_references.py).
+  function readBuiltin() {
+    var node = document.getElementById("ref-builtin"), data;
+    try { data = JSON.parse(node ? node.textContent : "{}"); } catch (e) { data = {}; }
+    var sets = {}, order = [];
+    var cols = data.columns || [];
+    (data.rows || []).forEach(function (r) {
+      var o = {}; cols.forEach(function (c, k) { o[c] = r[k]; });
+      if (!sets[o.dataset]) { sets[o.dataset] = {}; order.push(o.dataset); }
+      if (!sets[o.dataset][o.parameter]) sets[o.dataset][o.parameter] = { value: o.value, unit: o.unit, source: o.source, locator: o.locator,
+        status: o.status, temperature: o.temperature_C, symbol: o.symbol_in_source, note: o.note };
+    });
+    var fileOf = {};
+    (data.sources || []).forEach(function (src) { src.datasets.forEach(function (d) { fileOf[d] = src; }); });
+    state.builtinInfo = data;
+    state.builtin = order.map(function (n) {
+      var src = fileOf[n] || {};
+      return { name: n, entries: sets[n], file: src.file || "", commit: src.commit || "", builtin: true, active: true };
+    });
+  }
+  function activeRefs() { return (state.builtin || []).filter(function (d) { return d.active; }).concat(state.refs); }
+
+  function modelCelsius() {
+    var t = AquCore.modelTemperature(state.model, state.desc).filter(function (x) { return x.celsius != null; })[0];
+    return t ? t.celsius : null;
+  }
+
+  function refCell(c, modelUnit, dataset, paramName) {
+    if (c.relation === "none") return el("td", { cls: "ref none" });
+    var e = c.entry;
+    var txt = e.value + (e.unit && (c.relation === "unit" || !modelUnit) ? " " + e.unit : "");
+    var td = el("td", { cls: "ref " + c.relation + (c.numericEqual ? " numeq" : "") }, [document.createTextNode(txt)]);
+    if (c.relation === "differs" && c.ratio != null && isFinite(c.ratio)) td.appendChild(el("span", { cls: "ratio", text: " ×" + (1 / c.ratio).toPrecision(2) }));
+    if (c.relation === "unit" && c.numericEqual) td.appendChild(el("span", { cls: "ratio", text: " (same number)" }));
+    var st = String(e.status || "").toLowerCase();
+    if (st && !/^approved|^geprueft|^final/.test(st)) td.appendChild(el("sup", { cls: "unchecked", text: "†" }));
+    var tc = Number(String(e.temperature || "").replace(",", "."));
+    var mc = modelCelsius();
+    if (e.temperature !== "" && isFinite(tc)) {
+      var off = mc != null && Math.abs(tc - mc) > 0.5;
+      td.appendChild(el("span", { cls: "badge t" + (off ? " strong" : ""), text: tc + " °C",
+        title: "Reference temperature " + tc + " °C" + (mc != null ? (off ? "; the model runs at " + mc + " °C without temperature correction of this value" : "; same as the model") : "") }));
+    }
+    var pi = paramName && info(paramName);
+    if (pi && (pi.cls === "decay" || pi.cls === "fraction")) {
+      var mb = state.desc.decayBasis.basis, rb = String(e.basis || "").toUpperCase();
+      var same = rb && rb === mb;
+      td.classList.add(same ? "basis-ok" : "nc");
+      td.appendChild(el("span", { cls: "badge basis" + (same ? "" : " strong"), text: rb || "basis ?",
+        title: same ? "Process basis " + rb + " – same as the model" :
+          (rb ? "Process basis " + rb + ", model " + mb : "Process basis not given in the data set (model: " + mb + ")") +
+          " – not directly comparable: decay rates on death–regeneration (DR) and endogenous-respiration (ER) basis differ by definition" }));
+    }
+    var theta = AquCore.referenceTheta(dataset, e);
+    if (theta) td.appendChild(el("span", { cls: "badge t", text: "θ " + theta, title: "Arrhenius coefficient in this data set" }));
+    td.title = [REL_TEXT[c.relation] + (c.numericEqual ? " (same number)" : ""), e.unit ? "unit: " + e.unit : "",
+      e.temperature ? "temperature: " + e.temperature + " °C" : "", theta ? "theta: " + theta : "", e.symbol ? "symbol in source: " + e.symbol : "",
+      e.source ? "source: " + e.source : "", e.locator ? "location: " + e.locator : "", e.status ? "status in source table: " + e.status : "",
+      e.note ? "note: " + e.note : ""].filter(Boolean).join("\n");
+    return td;
+  }
+
+  function renderReferences() {
+    renderReferenceTables();
+    structureSection($("#panel-references"));
+  }
+  function renderReferenceTables() {
+    var p = clear($("#panel-references"));
+    if (!state.builtin) readBuiltin();
+    var refs = activeRefs();
+    p.appendChild(el("h2", { text: "Parameters compared with reference values" }));
+    p.appendChild(el("p", { cls: "muted", text: "Reference data sets built into this page (published values, see below) and any CSV files you add. Hover over a value for source, location, unit, temperature and status. † = not approved in the source – check before use." }));
+    p.appendChild(temperatureBox());
+
+    // built-in data sets
+    var bi = state.builtinInfo || {};
+    if ((state.builtin || []).length) {
+      p.appendChild(el("h3", { text: "Built-in data sets" }));
+      p.appendChild(el("p", { cls: "muted", text: "Taken from " + (bi.repository || "the built-in data") + (bi.generated ? " on " + bi.generated : "") +
+        ". Published values only, each checked against the publication; source, table and page in the tooltip." }));
+      p.appendChild(table(["Show", "Data set", "Values", "File", "Commit"], state.builtin.map(function (d) {
+        var cb = el("input", { type: "checkbox" });
+        cb.checked = d.active;
+        cb.addEventListener("change", function () { d.active = cb.checked; renderReferences(); });
+        return [cb, d.name, Object.keys(d.entries).length, d.file, d.commit];
+      }), { cls: "small" }));
+    }
+    var input = el("input", { type: "file", accept: ".csv,.txt", multiple: "multiple" });
+    input.addEventListener("change", function () { Array.prototype.forEach.call(input.files, loadReferences); input.value = ""; });
+    var minput = el("input", { type: "file", accept: ".aqu" });
+    minput.addEventListener("change", function () { Array.prototype.forEach.call(minput.files, loadComparisonModel); minput.value = ""; });
+    p.appendChild(el("div", { cls: "toolbar" }, [el("label", { cls: "filebtn" }, [document.createTextNode("Add reference CSV … "), input]),
+      el("label", { cls: "filebtn" }, [document.createTextNode("Add model (.aqu) for comparison … "), minput]),
+      el("span", { cls: "muted", text: "CSV layouts: see docs/model_viewer.md. A comparison model contributes its constants and compartment settings as a data set; its structure is compared below." })]));
+    if (!refs.length) { p.appendChild(el("p", { text: "No data set selected." })); return; }
+
+    var cmp = AquCore.compareReferences(state.model, refs);
+    p.appendChild(el("h3", { text: "Summary" }));
+    p.appendChild(table(["Data set", "Values", "Compared with model", "Same", "Different", "Different unit", "Names not in model", ""],
+      cmp.summary.map(function (s, k) {
+        var d = refs[k];
+        return [s.dataset + (d.builtin ? "" : " (added)"), s.entries, s.matched, s.equal, s.differs, s.unit,
+          s.notInModel.length ? el("details", null, [el("summary", { text: s.notInModel.length + " names" }), el("span", { cls: "small-text", text: s.notInModel.join(", ") })]) : "–",
+          d.builtin ? "" : el("button", { text: "Remove", onclick: function () { state.refs.splice(state.refs.indexOf(d), 1); renderReferences(); } })];
+      }), { cls: "small" }));
+    var sel = el("select");
+    [["all", "all parameters"], ["matched", "only parameters with reference values"], ["differs", "only where a reference differs"], ["unmatched", "only parameters without any reference value"]]
+      .forEach(function (o) { var opt = el("option", { value: o[0], text: o[1] }); if (o[0] === state.refFilter) opt.selected = true; sel.appendChild(opt); });
+    sel.addEventListener("change", function () { state.refFilter = sel.value; renderReferences(); });
+    p.appendChild(el("div", { cls: "toolbar" }, [document.createTextNode("Show "), sel,
+      el("button", { text: "Download comparison (CSV)", onclick: function () { downloadComparison(cmp, refs); } })]));
+    var legend = el("div", { cls: "legend" });
+    [["equal", "same value as in the model"], ["differs", "different value (×factor = reference / model)"], ["unit", "different unit – not compared"], ["text", "not a number"]].forEach(function (k) {
+      legend.appendChild(el("span", null, [el("i", { cls: "sw ref " + k[0] }), document.createTextNode(k[1])]));
+    });
+    legend.appendChild(el("span", null, [el("span", { cls: "badge t strong", text: "20 °C" }), document.createTextNode(" reference temperature differs from the model")]));
+    legend.appendChild(el("span", null, [el("span", { cls: "badge t", text: "θ" }), document.createTextNode(" Arrhenius coefficient")]));
+    legend.appendChild(el("span", null, [el("span", { cls: "badge basis strong", text: "basis ?" }), document.createTextNode(" decay/fraction: process basis (DR/ER) missing or different – not directly comparable; model: " + state.desc.decayBasis.basis)]));
+    legend.appendChild(el("span", null, [el("span", { cls: "badge inert", text: "I" }), document.createTextNode(" relevant for the inert fraction")]));
+    legend.appendChild(el("span", { text: "† not approved in the source" }));
+    p.appendChild(legend);
+
+    function keep(r) {
+      var any = r.cells.some(function (c) { return c.relation !== "none"; });
+      if (state.refFilter === "matched") return any;
+      if (state.refFilter === "unmatched") return !any;
+      if (state.refFilter === "differs") return r.cells.some(function (c) { return c.relation === "differs" || c.relation === "unit"; });
+      return true;
+    }
+    var head = ["Parameter", "Model", "Unit", "T / pH / I"].concat(refs.map(function (d) { return d.name; })).concat(["Same value in"]);
+    var byName = {};
+    cmp.parameters.forEach(function (r) { byName[r.name] = r; });
+    var vars = sortVars(byKind("constant")).filter(function (v) { return keep(byName[v.name]); });
+    p.appendChild(el("h3", { text: "Parameters (constant variables)" }));
+    p.appendChild(el("div", { cls: "scroll-x" }, [groupedTable(head, vars, function (v) {
+      var r = byName[v.name];
+      return [nameLink(v.name), el("td", { cls: "num", text: r.value }), r.unit, tpBadges(v.name)]
+        .concat(r.cells.map(function (c, k) { return refCell(c, r.unit, refs[k], v.name); }))
+        .concat([r.equalIn.join(", ") || "–"]);
+    }, { cls: "refs" })]));
+    var settings = cmp.settings.filter(keep);
+    if (settings.length) {
+      p.appendChild(el("h3", { text: "Compartment settings" }));
+      var st = table(["Setting", "Compartment", "Model"].concat(refs.map(function (d) { return d.name; })).concat(["Same value in"]), [], { cls: "refs" });
+      p.appendChild(el("div", { cls: "scroll-x" }, [st]));
+      var tb = st.querySelector("tbody");
+      settings.forEach(function (r) {
+        var tr = el("tr");
+        tr.appendChild(el("td", { text: r.label, title: r.name }));
+        tr.appendChild(el("td", { text: r.compartment }));
+        tr.appendChild(el("td", null, [document.createTextNode(r.value + (r.unit ? " " + r.unit : "")), r.via ? el("span", { cls: "muted", text: " (" + r.via + ")" }) : null]));
+        r.cells.forEach(function (c, k) { tr.appendChild(refCell(c, r.unit, refs[k])); });
+        tr.appendChild(el("td", { text: r.equalIn.join(", ") || "–" }));
+        tb.appendChild(tr);
+      });
+    }
+    p.appendChild(el("p", { cls: "muted", text: "Values are compared as numbers and never converted; units are compared by their parts. A same value does not mean the same origin, and a different temperature or basis can make equal numbers mean different things." }));
+  }
+
+  function downloadComparison(cmp, refs) {
+    var head = ["category", "class", "parameter", "compartment", "model_value", "model_unit", "temperature_ph"];
+    refs.forEach(function (d) { head.push(d.name + "_value", d.name + "_unit", d.name + "_relation", d.name + "_temperature_C", d.name + "_source", d.name + "_locator", d.name + "_status"); });
+    head.push("same_value_in");
+    var lines = [head.map(csvCell).join(";")];
+    var byName = {};
+    cmp.parameters.forEach(function (r) { byName[r.name] = r; });
+    var rows = sortVars(byKind("constant")).map(function (v) { return byName[v.name]; }).concat(cmp.settings);
+    rows.forEach(function (r) {
+      var i = info(r.name);
+      var row = [i ? i.categoryLabel : "Compartment settings", i ? i.classLabel : r.label, r.name, r.compartment || "", r.value, r.unit, i ? tpBadges(r.name).textContent : ""];
+      r.cells.forEach(function (c) {
+        var e = c.entry || {};
+        row.push(e.value || "", e.unit || "", c.relation, e.temperature || "", e.source || "", e.locator || "", e.status || "");
+      });
+      row.push(r.equalIn.join(", "));
+      lines.push(row.map(csvCell).join(";"));
+    });
+    download(baseName() + "_reference_comparison.csv", "﻿" + lines.join("\r\n") + "\r\n", "text/csv;charset=utf-8");
+  }
+
+  // ------------------------------------------------------------- listing
+
+  function renderListing() {
+    var p = clear($("#panel-listing"));
+    state.listing = AquCore.listing(state.model, "(generated by the model viewer)");
+    p.appendChild(el("h2", { text: "Listing in the layout of AQUASIM's printout (.prn)" }));
+    p.appendChild(el("p", { cls: "muted", text: "Generated from the model file. Drop the printout AQUASIM made of the same model (File › Print to file, .prn) on this page to compare line by line. Parts marked [not verified] have not yet been compared with a printout." }));
+    var input = el("input", { type: "file", accept: ".prn,.txt" });
+    input.addEventListener("change", function () { if (input.files[0]) loadFile(input.files[0]); });
+    p.appendChild(el("div", { cls: "toolbar" }, [
+      el("button", { text: "Download listing", onclick: function () { download(baseName() + "_listing.txt", state.listing.replace(/\n/g, "\r\n") + "\r\n", "text/plain;charset=iso-8859-1"); } }),
+      el("label", { cls: "filebtn" }, [document.createTextNode("Compare with a .prn … "), input])]));
+    p.appendChild(el("div", { id: "compare-result" }));
+    p.appendChild(el("pre", { cls: "listing", text: state.listing }));
+  }
+
+  function compareWith(text, name) {
+    var r = AquCore.compareListing(state.listing, text);
+    var box = clear($("#compare-result"));
+    box.className = r.equal ? "ok" : "bad";
+    box.appendChild(el("p", null, [el("b", { text: r.equal ? "Identical: " : "Differences: " }),
+      document.createTextNode(r.equal ? "the generated listing matches " + name + " line by line (" + r.linesAquasim + " lines; the date line is ignored)."
+        : r.diffs.length + " of " + Math.max(r.linesViewer, r.linesAquasim) + " lines differ from " + name + ".")]));
+    if (!r.equal) {
+      box.appendChild(table(["Line", "Viewer", "AQUASIM printout"], r.diffs.slice(0, 200).map(function (d) {
+        return [d.line, code(d.viewer == null ? "(missing)" : d.viewer), code(d.aquasim == null ? "(missing)" : d.aquasim)];
+      }), { cls: "small" }));
+      if (r.diffs.length > 200) box.appendChild(el("p", { cls: "muted", text: "First 200 differences shown." }));
+    }
+  }
+
+  // --------------------------------------------------------------- checks
+
+  function renderChecks() {
+    var p = clear($("#panel-checks"));
+    var list = AquCore.checks(state.model, state.graph);
+    p.appendChild(el("h2", { text: "Checks" }));
+    p.appendChild(el("p", { cls: "muted", text: "Hints for reviewing the model structure, sorted like the parameters and variables. They say nothing about whether the model or its values are right." }));
+    var byVar = list.filter(function (c) { return c.subject && info(c.subject); });
+    var rest = list.filter(function (c) { return !(c.subject && info(c.subject)); });
+    var order = AquCore.variableOrder(state.desc);
+    byVar.sort(function (a, b) { return order(a.subject, b.subject); });
+    var t = groupedTable(["Kind", "Variable", "Finding"], byVar.map(function (c) { return { name: c.subject, check: c }; }), function (r) {
+      return [el("span", { cls: "lvl " + r.check.level, text: r.check.level }), nameLink(r.name), r.check.text];
+    });
+    p.appendChild(t);
+    if (rest.length) {
+      p.appendChild(el("h3", { text: "Processes, expressions and file" }));
+      p.appendChild(table(["Kind", "Finding"], rest.map(function (c) { return [el("span", { cls: "lvl " + c.level, text: c.level }), c.text]; })));
+    }
+  }
+
+  // ----------------------------------------------------------------- init
+
+  function init() {
+    buildTabs();
+    readBuiltin();
+    $("#edit-toggle").addEventListener("click", function () { if (state.model) setEditMode(!state.edit); });
+    $("#new-model").addEventListener("click", function () {
+      if (state.history && state.history.length && !window.confirm("Discard the " + state.history.length + " unsaved change(s)?")) return;
+      openModel(AquCore.blankText(), "new_model.aqu");
+      setEditMode(true);
+      showTab("parameters");
+    });
+    var input = $("#file-input");
+    input.addEventListener("change", function () { if (input.files[0]) loadFile(input.files[0]); });
+    var open2 = $("#file-input-2");
+    open2.addEventListener("change", function () { if (open2.files[0]) loadFile(open2.files[0]); });
+    ["dragenter", "dragover"].forEach(function (ev) {
+      document.addEventListener(ev, function (e) { e.preventDefault(); document.body.classList.add("dragging"); });
+    });
+    ["dragleave", "drop"].forEach(function (ev) {
+      document.addEventListener(ev, function (e) { e.preventDefault(); if (ev === "drop" || !e.relatedTarget) document.body.classList.remove("dragging"); });
+    });
+    document.addEventListener("drop", function (e) {
+      var files = (e.dataTransfer && e.dataTransfer.files) || [];
+      Array.prototype.forEach.call(files, function (f) { loadFile(f); });
+    });
+  }
+  document.addEventListener("DOMContentLoaded", init);
+})();
+
+</script>
+</body>
+</html>

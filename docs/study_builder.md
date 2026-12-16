@@ -1,0 +1,37 @@
+<!-- AI provenance: Anthropic Claude | Model: Claude Opus 5.5 | Contribution: AI-assisted documentation | Generated: 2026-12-16T12:00:00Z | Human review: pending -->
+
+# Study builder and study runner
+
+## Workflow
+1. Open `tools/study_builder.html` and drop the model (`.aqu`).
+2. **What to vary**: tick grid points of a biofilm compartment and/or constants. Values as a list (`10 20 50 100` or `10, 20, 50`; decimal point), as start, step and number, or logarithmically spaced. Values must lie within the range the model sets for the constant. Every combination is run (full factorial).
+3. **What to record**: blocks of variables, compartment, zone, times and positions (relative 0…1 or absolute in m). In a biofilm compartment zone 1 is the biofilm matrix, zone 0 the bulk volume.
+4. **Number of runs and run time**: the page shows the number of runs and, once a benchmark file is loaded, the estimated duration for the chosen number of parallel runs.
+5. **Files, programs and processors**: paths are pasted (a browser cannot read them from a folder dialog) and remembered in the browser. *Parallel runs*: the page proposes the number of logical processors minus one, so one stays free for other work.
+6. **Script and command**: save the study file (`.toml`) and the script (`.py`) into the script folder and run the PowerShell command.
+
+## What the run does
+`python -m aquasim_interface.study run study.toml` (called by the script):
+- checks the model: factors exist, values within the ranges, output variables and compartments exist;
+- writes one folder per run under `<results>/<study>/runs/` with `model.aqu` (grid points and constants set), `run.par`, `outputs.def`, `results.res`, `aquasim.log`, `status.json`;
+- runs `aquasimb -r` for each run, several in parallel;
+- writes `results.csv` (one row per run and output value) and `study_info.json` (interface version from git, Python, computer, time);
+- skips finished runs when started again; `--retry` repeats failed runs.
+
+`python -m aquasim_interface.study list study.toml` lists the runs without starting AQUASIM.
+
+## Run-time estimate (benchmark)
+Run times depend on the computer and the model. Measure once per computer:
+
+```powershell
+python -m aquasim_interface.benchmark --aquasim "C:\Program Files\AQUASIM\aquasimb.exe" `
+  --model simple=examples\models\biofilm_simple.aqu --model complex=C:\models\your_model.aqu `
+  --grid 10 20 50 100 --out benchmark.json
+```
+
+For each model and number of grid points the active calculations are simulated once; the time per simulated time unit is fitted as `a · n^b`. Load `benchmark.json` in the study builder and choose the profile closest to your model. The estimate is the sum of `a · n^b · (simulated time span)` over all runs, distributed over the parallel runs (longest first). It ignores the effect of parameter values on the solver (stiff cases take longer).
+
+## Notes
+- Each run simulates the active calculations as stored in the model (end time and output steps).
+- Check the grid first (vary only the grid points), then vary model parameters on a grid that is fine enough.
+- Without AQUASIM the tests use a stand-in program (`tests/fake_aquasim`) that writes files in AQUASIM's layout; it checks the orchestration, not AQUASIM.

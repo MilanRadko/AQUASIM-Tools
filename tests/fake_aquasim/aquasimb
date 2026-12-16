@@ -1,0 +1,37 @@
+#!/usr/bin/env python3
+# AI provenance: Anthropic Claude | Model: Claude Opus 5.5 | Contribution: AI-generated | Generated: 2026-12-16T12:00:00Z | Human review: pending
+"""Stand-in for aquasimb in tests (no numerics). It accepts the command lines
+the interface uses and writes files in AQUASIM's layout:
+-r log aqu par def res : result value = grid points of the first biofilm
+                         compartment (0 without) + sum of the parameter row
+-s log load save       : copies load to save
+FAKE_AQUASIM_FAIL_GRID=<n>: fail for models whose first biofilm compartment has n grid points."""
+import os, sys, time
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from aquasim_interface.aqu_tree import AquModel
+
+args = sys.argv[1:]
+log = Path(args[1])
+model_text = Path(args[2]).read_bytes().decode("latin-1")
+fail = os.environ.get("FAKE_AQUASIM_FAIL_GRID")
+time.sleep(float(os.environ.get("FAKE_AQUASIM_SLEEP", "0")))
+films = AquModel(model_text).biofilm_compartments()
+if fail and films and films[0].grid_points == int(fail):
+    log.write_text("fake aquasim: integration failed\n")
+    sys.exit(3)
+if args[0] == "-s":
+    Path(args[3]).write_bytes(model_text.encode("latin-1"))
+    log.write_text("fake aquasim: simulation ok\n")
+    sys.exit(0)
+par = [l.split() for l in Path(args[3]).read_text().splitlines() if l.strip()]
+defs = [l.split() for l in Path(args[4]).read_text().splitlines() if l.strip()]
+grid = films[0].grid_points if films else 0
+out = ["fake aquasim", "Calculations:", "\t".join(par[0] + [d[0] for d in defs])]
+for k in range(1, 7):
+    out.append("\t".join(d[k] for d in defs))
+for row in par[1:]:
+    value = grid + sum(float(x) for x in row)
+    out.append("\t".join(row + [repr(value)] * len(defs)))
+Path(args[5]).write_text("\n".join(out) + "\n")
+log.write_text("fake aquasim: ok\n")

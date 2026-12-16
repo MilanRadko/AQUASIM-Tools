@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<!-- AI provenance: Anthropic Claude | Model: Claude Opus 5.5 | Contribution: AI-generated | Generated: 2026-12-15T10:00:00Z | Human review: pending -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AQUASIM model viewer</title>
+<style>
+:root { --bg:#f7f7f5; --fg:#1d232a; --muted:#66707a; --line:#d5d9de; --box:#fff; --accent:#1f5f99;
+  --constant:#2f6fb0; --state:#2e8b57; --program:#7a7f87; --formula:#8250b8; --process:#d0731c; --compartment:#3b3f46; --pos:#2e8b57; --neg:#c23b3b; }
+* { box-sizing: border-box; }
+body { margin:0; font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; color:var(--fg); background:var(--bg); }
+header { display:flex; align-items:center; gap:16px; padding:10px 18px; background:#1f2d3d; color:#fff; flex-wrap:wrap; }
+header h1 { font-size:17px; margin:0; font-weight:600; }
+header .file { color:#c9d4df; font-size:13px; }
+header .spacer { flex:1; }
+header .note { color:#c9d4df; font-size:12px; }
+.filebtn { display:inline-block; position:relative; overflow:hidden; cursor:pointer; padding:5px 12px; border-radius:6px; background:var(--accent); color:#fff; font-size:13px; }
+.filebtn input { position:absolute; inset:0; opacity:0; cursor:pointer; }
+#tabs { display:flex; gap:2px; padding:0 14px; background:#e9ecef; border-bottom:1px solid var(--line); flex-wrap:wrap; }
+#tabs button { border:0; background:none; padding:9px 12px; cursor:pointer; font:inherit; color:var(--muted); border-bottom:2px solid transparent; }
+#tabs button.active { color:var(--fg); border-bottom-color:var(--accent); font-weight:600; }
+main { padding:14px 18px 40px; }
+#start { max-width:720px; margin:60px auto; text-align:center; }
+#start .drop { border:2px dashed #9aa4ae; border-radius:12px; padding:50px 20px; background:var(--box); }
+#start h2 { margin-top:0; }
+body.dragging #start .drop, body.dragging main { outline:3px dashed var(--accent); outline-offset:-6px; }
+#message { background:#fdecea; color:#7a1f1f; padding:10px 14px; border-radius:6px; margin:10px 18px; }
+.muted { color:var(--muted); }
+h2 { font-size:19px; margin:6px 0 8px; } h3 { font-size:16px; margin:18px 0 6px; } h4 { font-size:14px; margin:12px 0 4px; }
+.cards { display:grid; grid-template-columns:repeat(auto-fill,minmax(160px,1fr)); gap:10px; margin:12px 0 18px; }
+.card { display:flex; flex-direction:column; align-items:flex-start; gap:2px; background:var(--box); border:1px solid var(--line); border-radius:8px; padding:10px 12px; cursor:pointer; font:inherit; text-align:left; }
+.card .num { font-size:24px; font-weight:600; }
+.box { background:var(--box); border:1px solid var(--line); border-radius:8px; padding:8px 14px; margin:10px 0; }
+.box h3 { margin:6px 0; }
+.tag { display:inline-block; font-size:11px; padding:1px 7px; border-radius:10px; background:#e6ebf1; color:#33414f; font-weight:500; margin:0; }
+table.data { border-collapse:collapse; background:var(--box); margin:6px 0 14px; width:100%; }
+table.data th, table.data td { border:1px solid var(--line); padding:4px 7px; text-align:left; vertical-align:top; }
+table.data th { background:#eef1f4; font-weight:600; position:sticky; top:0; }
+table.small { width:auto; font-size:13px; }
+code { font-family:ui-monospace,"Cascadia Mono",Consolas,monospace; font-size:12.5px; word-break:break-word; }
+.toolbar { display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin:8px 0; }
+.toolbar input[type=search] { padding:5px 8px; min-width:260px; border:1px solid var(--line); border-radius:6px; font:inherit; }
+.toolbar button { padding:5px 10px; border:1px solid var(--line); background:var(--box); border-radius:6px; cursor:pointer; font:inherit; }
+.warn { color:#a35a00; }
+.legend { display:flex; gap:14px; flex-wrap:wrap; font-size:12.5px; color:var(--muted); margin:4px 0 8px; }
+.legend i.sw { display:inline-block; width:12px; height:12px; border-radius:3px; margin-right:5px; vertical-align:-1px; }
+.legend i.ln { display:inline-block; width:22px; height:0; border-top:2px solid; margin-right:5px; vertical-align:3px; }
+.legend i.ln.pos { border-color:var(--pos); } .legend i.ln.neg { border-color:var(--neg); }
+.sw.constant { background:var(--constant); } .sw.state { background:var(--state); } .sw.program { background:var(--program); }
+.sw.formula { background:var(--formula); } .sw.process { background:var(--process); } .sw.compartment { background:var(--compartment); }
+.graph-area { display:grid; grid-template-columns:minmax(0,1fr) 340px; gap:12px; }
+.graph-wrap { overflow:auto; max-height:calc(100vh - 220px); background:var(--box); border:1px solid var(--line); border-radius:8px; }
+#details { background:var(--box); border:1px solid var(--line); border-radius:8px; padding:10px 14px; max-height:calc(100vh - 220px); overflow:auto; }
+#details h3 { margin:2px 0 4px; word-break:break-all; }
+#details dl { display:grid; grid-template-columns:max-content 1fr; gap:3px 10px; margin:8px 0; }
+#details dt { color:var(--muted); font-size:12.5px; } #details dd { margin:0; }
+svg text { font-family:system-ui,-apple-system,"Segoe UI",sans-serif; font-size:11.5px; }
+svg .colhead { font-weight:600; fill:#33414f; font-size:12px; }
+.node rect { stroke-width:1; cursor:pointer; }
+.node text { fill:#fff; pointer-events:none; }
+.node.constant rect { fill:var(--constant); } .node.state rect { fill:var(--state); } .node.program rect { fill:var(--program); }
+.node.formula rect { fill:var(--formula); } .node.process rect { fill:var(--process); }
+.node.compartment rect, .node.link rect { fill:var(--compartment); } .node.other rect { fill:#999; }
+.edge { fill:none; stroke:#9aa3ad; stroke-width:1; opacity:.35; }
+.edge.pos { stroke:var(--pos); opacity:.5; } .edge.neg { stroke:var(--neg); opacity:.5; }
+svg.dim .node { opacity:.18; } svg.dim .edge { opacity:.04; }
+svg.dim .node.on { opacity:1; } svg.dim .edge.on { opacity:.9; stroke-width:1.6; }
+.node.sel rect { stroke:#000; stroke-width:2.5; }
+.matrix td.coef { font-family:ui-monospace,Consolas,monospace; font-size:12px; white-space:nowrap; }
+.matrix td.coef.neg { background:#fbe9e9; color:#8b1d1d; } .matrix td.coef.pos { background:#e6f4ea; color:#1c5e33; }
+.matrix td:last-child { min-width:300px; }
+.matrix th.vert { writing-mode:vertical-rl; transform:rotate(180deg); white-space:nowrap; font-weight:500; padding:6px 3px; }
+.scroll-x { overflow-x:auto; }
+pre.listing { background:var(--box); border:1px solid var(--line); border-radius:8px; padding:10px; font:12px/1.35 ui-monospace,Consolas,monospace; overflow:auto; max-height:70vh; }
+#compare-result.ok { background:#e6f4ea; border-radius:6px; padding:6px 12px; }
+#compare-result.bad { background:#fdecea; border-radius:6px; padding:6px 12px; }
+.lvl { font-size:11px; padding:1px 7px; border-radius:10px; } .lvl.warning { background:#fff1d6; } .lvl.info { background:#e6ebf1; } .lvl.viewer { background:#efe3fa; }
+table.refs td.ref { white-space:nowrap; font-family:ui-monospace,Consolas,monospace; font-size:12.5px; }
+table.refs td.num { font-family:ui-monospace,Consolas,monospace; font-size:12.5px; }
+td.ref.equal, .sw.ref.equal { background:#e6f4ea; } td.ref.differs, .sw.ref.differs { background:#fff1d6; }
+td.ref.unit, .sw.ref.unit { background:#e8e6f6; } td.ref.text, .sw.ref.text { background:#eeeeee; }
+td.ref .ratio { color:#8a5a00; font-size:11px; } sup.unchecked { color:#a33; margin-left:2px; }
+.small-text { font-size:12px; color:var(--muted); }
+details summary { cursor:pointer; color:var(--accent); }
+select { font:inherit; padding:4px 6px; border:1px solid var(--line); border-radius:6px; }
+.badges { white-space:nowrap; }
+.badge { display:inline-block; font:600 10.5px/1.5 system-ui,sans-serif; padding:0 5px; border-radius:8px; margin-left:3px; border:1px solid #d9534f; color:#b52b27; background:#fff; vertical-align:1px; }
+.badge.ph { border-color:#7b4fd0; color:#5a2fb0; }
+.badge.strong { background:#d9534f; color:#fff; } .badge.ph.strong { background:#7b4fd0; color:#fff; }
+.badge.inert { border-color:#2a7a7a; color:#1f6363; } .badge.basis { border-color:#8a6d3b; color:#6b5226; } .badge.basis.strong { background:#8a6d3b; color:#fff; }
+td.ref.nc { background-image:repeating-linear-gradient(45deg, transparent 0 6px, rgba(0,0,0,.06) 6px 8px); }
+tr.cat td { background:#dfe6ee; font-weight:600; color:#1f2d3d; padding-top:6px; }
+.tbox p { margin:4px 0; } .tbox .warn { color:#a33; font-weight:500; }
+.node.tvar rect { stroke:#d9534f; stroke-width:3; } .node.tdep rect { stroke:#d9534f; stroke-width:2; stroke-dasharray:4 2; }
+.sw.tvar { background:#fff; border:3px solid #d9534f; } .sw.tdep { background:#fff; border:2px dashed #d9534f; }
+.hbtn { padding:5px 12px; border-radius:6px; border:1px solid #4a6078; background:#2b3e53; color:#fff; font:inherit; font-size:13px; cursor:pointer; }
+.hbtn.on { background:#c77700; border-color:#c77700; }
+body.editing header { background:#4a3110; }
+.editable { border-bottom:1px dashed #c77700; cursor:text; padding:0 1px; }
+.editable.mono { font-family:ui-monospace,Consolas,monospace; font-size:12.5px; }
+.editable.empty { border-bottom-color:transparent; color:#ccc; }
+.editable:hover { background:#fff3e0; }
+input.inline-edit { font:inherit; padding:1px 3px; border:1px solid #c77700; border-radius:3px; max-width:100%; }
+input.inline-edit.mono { font-family:ui-monospace,Consolas,monospace; font-size:12.5px; }
+.actions { white-space:nowrap; } button.mini { font-size:12px; padding:0 5px; margin-left:2px; border:1px solid var(--line); background:#fff; border-radius:4px; cursor:pointer; }
+.addform { background:#fff7ec; border:1px solid #f0d3a8; border-radius:6px; padding:6px 10px; margin:6px 0; display:flex; gap:6px; flex-wrap:wrap; align-items:center; }
+.addform input, .addform select { font:inherit; padding:3px 6px; border:1px solid var(--line); border-radius:4px; }
+.addform button, button.primary { padding:4px 12px; border-radius:6px; border:1px solid #c77700; background:#c77700; color:#fff; font:inherit; cursor:pointer; }
+button.primary:disabled { background:#bbb; border-color:#bbb; }
+.checklist { display:flex; flex-wrap:wrap; gap:2px 12px; max-width:60em; }
+.checklist label { white-space:nowrap; font-size:13px; }
+table.errors td { color:#8b1d1d; } .ok-text { color:#1c5e33; }
+footer { color:var(--muted); font-size:12px; padding:0 18px 20px; }
+@media (max-width:1000px) { .graph-area { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>AQUASIM model viewer</h1>
+  <span class="file" id="filename"></span>
+  <span class="spacer"></span>
+  <span class="note">Runs only in this browser window – the file is not uploaded anywhere.</span>
+  <span id="edit-status" class="note"></span>
+  <button id="edit-toggle" class="hbtn">Edit model</button>
+  <button id="new-model" class="hbtn">New model</button>
+  <label class="filebtn">Open .aqu file … <input id="file-input-2" type="file" accept=".aqu,.prn,.csv"></label>
+</header>
+<div id="message" hidden></div>
+<div id="start">
+  <div class="drop">
+    <h2>Drop an AQUASIM model file (.aqu) here</h2>
+    <p class="muted">or</p>
+    <label class="filebtn">Choose a file … <input id="file-input" type="file" accept=".aqu"></label>
+    <p class="muted">or start a <a href="#" onclick="document.getElementById('new-model').click(); return false;">new, empty model</a>.</p>
+    <p class="muted" style="margin-top:22px">The viewer lists all parameters, variables with their formulas, processes and compartments as in AQUASIM's printout, shows how the parts of the model depend on each other, marks temperature and pH dependence, and compares the parameters with published reference values and with your own tables (CSV). Written for AQUASIM 2.1g files.</p>
+  </div>
+</div>
+<div id="app" hidden>
+  <nav id="tabs"></nav>
+  <main>
+    <section class="panel" id="panel-overview"></section>
+    <section class="panel" id="panel-graph" hidden></section>
+    <section class="panel" id="panel-parameters" hidden></section>
+    <section class="panel" id="panel-variables" hidden></section>
+    <section class="panel" id="panel-processes" hidden></section>
+    <section class="panel" id="panel-compartments" hidden></section>
+    <section class="panel" id="panel-references" hidden></section>
+    <section class="panel" id="panel-listing" hidden></section>
+    <section class="panel" id="panel-checks" hidden></section>
+    <section class="panel" id="panel-changes" hidden></section>
+  </main>
+</div>
+<footer>AQUASIM model viewer · part of AQUASIM Tools (github.com/MilanRadko/aquasim-tools) · reads AQUASIM 2.1g system files; not an official AQUASIM tool.</footer>
+<script type="application/json" id="ref-builtin">{"rows":[],"sources":[],"columns":[]}</script>
+<script id="aqu-core">
+/*CORE*/
+</script>
+<script id="aqu-ui">
+/*UI*/
+</script>
+</body>
+</html>
