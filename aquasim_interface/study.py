@@ -1,0 +1,327 @@
+# AI provenance: Anthropic Claude | Model: Claude Opus 5.5 | Contribution: AI-generated | Generated: 2026-12-16T12:00:00Z | Human review: pending
+"""Run a study: many AQUASIM simulations from one model with varied inputs.
+
+A study is described in a TOML file (written by tools/study_builder.html or by
+hand). Stage 1 varies constants and the number of grid points of biofilm
+compartments, as a full factorial design (every combination). Each run gets its
+own folder with the changed model, the AQUASIM input files, the result and the
+log, and is executed with ``aquasimb -r``. Several runs are executed in
+parallel. Finished runs are skipped when the study is started again.
+
+    python -m aquasim_interface.study run   study.toml [--jobs N] [--retry]
+    python -m aquasim_interface.study list  study.toml
+
+Study file::
+
+    [study]
+    name = "grid_and_decay"
+    model = "C:/models/biofilm.aqu"
+    result_dir = "C:/results/grid_and_decay"
+    aquasim = "C:/Program Files/AQUASIM/aquasimb.exe"   # or environment variable AQUASIM_EXE
+    jobs = 3
+
+    [[factor]]
+    kind = "grid_points"          # number of grid points of a biofilm compartment
+    name = "Biofilm"              # compartment name
+    values = [10, 20, 50, 100]
+
+    [[factor]]
+    kind = "constant"
+    name = "b_H"
+    values = [0.2, 0.4]
+
+    [[output]]                    # one .def request, see definitions.py
+    variables = ["X_I", "S_O2"]
+    calculation = 0
+    compartment = "Biofilm"
+    zone = 1
+    times = [100, 200]
+    positions = [0.0, 0.5, 1.0]
+    coordinate_mode = "r"
+"""
+from __future__ import annotations
+
+import argparse
+import csv
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from dataclasses import dataclass, field
+from datetime import datetime, timezone
+import itertools
+import json
+import os
+from pathlib import Path
+import platform
+import subprocess
+import sys
+import threading
+import time
+import tomllib
+
+from .aqu_tree import AquModel, aquasim_number
+from .definitions import write_definition_file
+from .parameters import write_parameter_file
+from .results import read_results
+from .runner import run_parameter_sweep
+
+KINDS = ("constant", "grid_points")
+
+
+@dataclass
+class Factor:
+    kind: str
+    name: str
+    values: list
+
+    @property
+    def key(self) -> str:
+        return self.name if self.kind == "constant" else f"grid_points[{self.name}]"
+
+
+@dataclass
+class Study:
+    name: str
+    model: Path
+    result_dir: Path
+    aquasim: Path | None
+    jobs: int
+    factors: list[Factor]
+    outputs: list[dict]
+    source: Path | None = None
+    runs: list[dict] = field(default_factory=list)
+
+
+def _path(value: str | None, base: Path) -> Path | None:
+    if not value:
+        return None
+    p = Path(os.path.expandvars(os.path.expanduser(value)))
+    return p if p.is_absolute() else (base / p)
+
+
+def load_study(path: str | Path) -> Study:
+    """Read and check a study file. Model checks need the .aqu file."""
+    path = Path(path).resolve()
+    data = tomllib.loads(path.read_text(encoding="utf-8"))
+    base = path.parent
+    head = data.get("study", {})
+    for key in ("name", "model", "result_dir"):
+        if not head.get(key):
+            raise ValueError(f"[study] needs '{key}'.")
+    factors = []
+    for i, f in enumerate(data.get("factor", []), start=1):
+        if f.get("kind") not in KINDS:
+            raise ValueError(f"Factor {i}: kind must be one of {KINDS}.")
+        values = list(f.get("values", []))
+        if not values:
+            raise ValueError(f"Factor {i} ({f.get('name')}): no values.")
+        if len(set(map(float, values))) != len(values):
+            raise ValueError(f"Factor {i} ({f.get('name')}): repeated values.")
+        if f["kind"] == "grid_points" and any(int(v) != v or v < 3 for v in values):
+            raise ValueError(f"Factor {i} ({f.get('name')}): grid points must be whole numbers >= 3.")
+        factors.append(Factor(f["kind"], str(f["name"]), values))
+    keys = [f.key for f in factors]
+    if len(set(keys)) != len(keys):
+        raise ValueError("A factor appears twice.")
+    outputs = list(data.get("output", []))
+    if not outputs:
+        raise ValueError("At least one [[output]] is needed.")
+    study = Study(
+        name=str(head["name"]),
+        model=_path(head["model"], base),
+        result_dir=_path(head["result_dir"], base),
+        aquasim=_path(head.get("aquasim") or os.environ.get("AQUASIM_EXE"), base),
+        jobs=int(head.get("jobs", 1)),
+        factors=factors,
+        outputs=outputs,
+        source=path,
+    )
+    study.runs = expand(study.factors)
+    return study
+
+
+def expand(factors: list[Factor]) -> list[dict]:
+    """Full factorial design: every combination of the factor values."""
+    runs = []
+    for number, combo in enumerate(itertools.product(*[f.values for f in factors]), start=1):
+        values = {f.key: v for f, v in zip(factors, combo)}
+        runs.append({"id": f"run{number:04d}", "values": values})
+    return runs or [{"id": "run0001", "values": {}}]
+
+
+def check_model(study: Study) -> AquModel:
+    """Check that every factor exists in the model and values lie in range."""
+    model = AquModel.read(study.model)
+    constants = {c.name: c for c in model.constants()}
+    films = {c.name for c in model.biofilm_compartments()}
+    for f in study.factors:
+        if f.kind == "constant":
+            if f.name not in constants:
+                raise ValueError(f"Constant {f.name} not found in {study.model.name}.")
+            c = constants[f.name]
+            bad = [v for v in f.values if not c.minimum <= float(v) <= c.maximum]
+            if bad:
+                raise ValueError(f"{f.name}: values {bad} outside the range [{c.minimum:g}, {c.maximum:g}] set in the model.")
+        elif f.name not in films:
+            raise ValueError(f"Biofilm compartment {f.name} not found in {study.model.name} (found: {sorted(films)}).")
+    names = set(model.variable_names())
+    comps = set(model.compartment_names())
+    for o in study.outputs:
+        unknown = [v for v in o.get("variables", []) if v not in names]
+        if unknown:
+            raise ValueError(f"Output variables not in the model: {unknown}")
+        if o.get("compartment") not in comps:
+            raise ValueError(f"Output compartment {o.get('compartment')} not in the model.")
+    return model
+
+
+def run_model(base: AquModel, study: Study, values: dict) -> tuple[AquModel, dict]:
+    """The model of one run and the parameter row for the .par file."""
+    model = AquModel(base.text())
+    for f in study.factors:
+        v = values[f.key]
+        if f.kind == "constant":
+            model.set_constant(f.name, float(v))
+        else:
+            model.set_grid_points(f.name, int(v))
+    constants = {f.name: float(values[f.key]) for f in study.factors if f.kind == "constant"}
+    if not constants:  # -r needs one parameter column: repeat a constant's own value
+        first = model.constants()[0]
+        constants = {first.name: float(aquasim_number(first.value))}
+    return model, constants
+
+
+def _interface_version() -> str:
+    here = Path(__file__).resolve().parent.parent
+    try:
+        out = subprocess.run(["git", "-C", str(here), "rev-parse", "--short", "HEAD"],
+                             capture_output=True, text=True, timeout=10)
+        dirty = subprocess.run(["git", "-C", str(here), "status", "--porcelain", "aquasim_interface"],
+                               capture_output=True, text=True, timeout=10)
+        if out.returncode == 0:
+            return out.stdout.strip() + ("+local-changes" if dirty.stdout.strip() else "")
+    except (OSError, subprocess.SubprocessError):
+        pass
+    return "unknown (not a git checkout)"
+
+
+def recommended_jobs() -> int:
+    """Logical processors minus one, so one stays free for other work."""
+    return max(1, (os.cpu_count() or 2) - 1)
+
+
+class StudyRunner:
+    def __init__(self, study: Study, jobs: int | None = None, retry: bool = False, out=print):
+        self.study, self.retry, self.out = study, retry, out
+        wanted = jobs or study.jobs or 1
+        available = os.cpu_count() or 1
+        self.jobs = max(1, min(wanted, available, len(study.runs)))
+        if wanted > available:
+            out(f"Note: {wanted} parallel runs requested, this computer has {available} logical processors; using {self.jobs}.")
+        self.lock = threading.Lock()
+        self.done = 0
+
+    def run_dir(self, run: dict) -> Path:
+        return self.study.result_dir / "runs" / run["id"]
+
+    def status(self, run: dict) -> dict:
+        p = self.run_dir(run) / "status.json"
+        return json.loads(p.read_text(encoding="utf-8")) if p.is_file() else {}
+
+    def execute(self) -> int:
+        s = self.study
+        if s.aquasim is None or not s.aquasim.is_file():
+            raise FileNotFoundError(f"AQUASIM batch program not found: {s.aquasim}. Set 'aquasim' in [study] or AQUASIM_EXE.")
+        base = check_model(s)
+        s.result_dir.mkdir(parents=True, exist_ok=True)
+        info = {"study": s.name, "model": str(s.model), "runs": len(s.runs), "parallel_runs": self.jobs,
+                "interface_version": _interface_version(), "python": sys.version.split()[0],
+                "platform": platform.platform(), "logical_processors": os.cpu_count(),
+                "started": datetime.now(timezone.utc).isoformat(timespec="seconds")}
+        (s.result_dir / "study_info.json").write_text(json.dumps(info, indent=2), encoding="utf-8")
+        if s.source:
+            (s.result_dir / "study.toml").write_text(s.source.read_text(encoding="utf-8"), encoding="utf-8")
+        todo = []
+        for run in s.runs:
+            st = self.status(run).get("status")
+            if st == "done" or (st == "failed" and not self.retry):
+                continue
+            todo.append(run)
+        skipped = len(s.runs) - len(todo)
+        self.out(f"{s.name}: {len(s.runs)} runs, {skipped} already finished or failed (use --retry to repeat failed), "
+                 f"{len(todo)} to do, {self.jobs} in parallel.")
+        started = time.perf_counter()
+        with ThreadPoolExecutor(max_workers=self.jobs) as pool:
+            futures = [pool.submit(self.one, base, run, len(todo)) for run in todo]
+            for _ in as_completed(futures):
+                pass
+        self.collect()
+        failed = [r["id"] for r in s.runs if self.status(r).get("status") == "failed"]
+        self.out(f"Finished in {time.perf_counter() - started:.0f} s. Failed runs: {failed or 'none'}. "
+                 f"Results: {s.result_dir / 'results.csv'}")
+        return 1 if failed else 0
+
+    def one(self, base: AquModel, run: dict, total: int) -> None:
+        d = self.run_dir(run)
+        d.mkdir(parents=True, exist_ok=True)
+        status = {"id": run["id"], "values": run["values"], "status": "running",
+                  "started": datetime.now(timezone.utc).isoformat(timespec="seconds")}
+        (d / "status.json").write_text(json.dumps(status, indent=2), encoding="utf-8")
+        t0 = time.perf_counter()
+        try:
+            model, row = run_model(base, self.study, run["values"])
+            model.write(d / "model.aqu")
+            write_parameter_file(d / "run.par", [row])
+            write_definition_file(d / "outputs.def", self.study.outputs)
+            run_parameter_sweep(self.study.aquasim, d / "model.aqu", d / "run.par", d / "outputs.def",
+                                d / "results.res", d / "aquasim.log")
+            read_results(d / "run.par", d / "outputs.def", d / "results.res")  # checks the result file
+            status.update(status="done")
+        except Exception as err:  # noqa: BLE001 - every failure is recorded per run
+            status.update(status="failed", error=str(err)[-2000:])
+        status["seconds"] = round(time.perf_counter() - t0, 1)
+        (d / "status.json").write_text(json.dumps(status, indent=2), encoding="utf-8")
+        with self.lock:
+            self.done += 1
+            values = ", ".join(f"{k}={v}" for k, v in run["values"].items())
+            self.out(f"[{self.done}/{total}] {run['id']} {status['status']} in {status['seconds']} s ({values})")
+
+    def collect(self) -> Path:
+        """All results in one table (long format, one row per output value)."""
+        s = self.study
+        keys = [f.key for f in s.factors]
+        path = s.result_dir / "results.csv"
+        with path.open("w", newline="", encoding="utf-8") as fh:
+            w = csv.writer(fh, delimiter=";")
+            w.writerow(["run"] + keys + ["status", "seconds", "variable", "calculation", "compartment", "zone",
+                                         "time", "position", "coordinate_mode", "value"])
+            for run in s.runs:
+                st = self.status(run)
+                head = [run["id"]] + [run["values"].get(k, "") for k in keys] + [st.get("status", "not run"), st.get("seconds", "")]
+                d = self.run_dir(run)
+                if st.get("status") != "done":
+                    w.writerow(head + [""] * 8)
+                    continue
+                for r in read_results(d / "run.par", d / "outputs.def", d / "results.res"):
+                    w.writerow(head + [r["variable"], r["calculation"], r["compartment"], r["zone_index"],
+                                       r["time"], r["space_coordinate"], r["coordinate_mode"], r["value"]])
+        return path
+
+
+def main(argv: list[str] | None = None) -> int:
+    p = argparse.ArgumentParser(prog="python -m aquasim_interface.study", description=__doc__.split("\n\n")[0])
+    p.add_argument("command", choices=["run", "list"])
+    p.add_argument("study", help="study file (.toml)")
+    p.add_argument("--jobs", type=int, help=f"parallel runs (default: from the study file; recommended here: {recommended_jobs()})")
+    p.add_argument("--retry", action="store_true", help="repeat failed runs")
+    a = p.parse_args(argv)
+    study = load_study(a.study)
+    if a.command == "list":
+        check_model(study)
+        print(f"{study.name}: {len(study.runs)} runs")
+        for run in study.runs:
+            print(run["id"], ", ".join(f"{k}={v}" for k, v in run["values"].items()))
+        return 0
+    return StudyRunner(study, a.jobs, a.retry).execute()
+
+
+if __name__ == "__main__":
+    sys.exit(main())
