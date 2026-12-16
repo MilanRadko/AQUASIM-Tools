@@ -178,6 +178,12 @@ def check_model(study: Study) -> AquModel:
             raise ValueError(f"Output variables not in the model: {unknown}")
         if o.get("compartment") not in comps:
             raise ValueError(f"Output compartment {o.get('compartment')} not in the model.")
+        calc = [c for c in model.calculations() if c.number == int(o.get("calculation", 0)) and c.active]
+        if calc:
+            outside = [t for t in o.get("times", []) if not calc[0].initial_time <= float(t) <= calc[0].end_time + 1e-9]
+            if outside:
+                raise ValueError(f"Output times {outside} lie outside calculation {calc[0].number} "
+                                 f"({calc[0].initial_time:g} to {calc[0].end_time:g}); AQUASIM would return NA.")
     return model
 
 
@@ -209,6 +215,11 @@ def _interface_version() -> str:
     except (OSError, subprocess.SubprocessError):
         pass
     return "unknown (not a git checkout)"
+
+
+def _missing_reason(err: Exception | None) -> str:
+    return ("AQUASIM could not calculate some requested values (NA in results.res). Common cause: a requested time "
+            "outside the calculation (check times against the end time of the calculation).")
 
 
 def recommended_jobs() -> int:
@@ -247,10 +258,11 @@ class StudyRunner:
         (s.result_dir / "study_info.json").write_text(json.dumps(info, indent=2), encoding="utf-8")
         if s.source:
             (s.result_dir / "study.toml").write_text(s.source.read_text(encoding="utf-8"), encoding="utf-8")
+        self.reclassify()
         todo = []
         for run in s.runs:
             st = self.status(run).get("status")
-            if st == "done" or (st == "failed" and not self.retry):
+            if st in ("done", "partial") or (st == "failed" and not self.retry):
                 continue
             todo.append(run)
         skipped = len(s.runs) - len(todo)
@@ -264,9 +276,34 @@ class StudyRunner:
         self.collect()
         self.run_times(base)
         failed = [r["id"] for r in s.runs if self.status(r).get("status") == "failed"]
+        partial = [r["id"] for r in s.runs if self.status(r).get("status") == "partial"]
         self.out(f"Finished in {time.perf_counter() - started:.0f} s. Failed runs: {failed or 'none'}. "
-                 f"Results: {s.result_dir / 'results.csv'}")
+                 f"Runs with missing values (NA): {partial or 'none'}. Results: {s.result_dir / 'results.csv'}")
         return 1 if failed else 0
+
+    def reclassify(self) -> int:
+        """Runs recorded as failed by an earlier version although the simulation ran and only
+        some values are NA: mark them as partial (no new AQUASIM run needed)."""
+        n = 0
+        for run in self.study.runs:
+            d = self.run_dir(run)
+            st = self.status(run)
+            log = d / "aquasim.log"
+            if st.get("status") != "failed" or not (d / "results.res").is_file() or not log.is_file():
+                continue
+            if "only partially successful" not in log.read_text(errors="replace"):
+                continue
+            try:
+                records = read_results(d / "run.par", d / "outputs.def", d / "results.res", allow_missing=True)
+            except (ValueError, OSError):
+                continue
+            st.update(status="partial", missing_values=sum(r["value"] is None for r in records),
+                      error=_missing_reason(None))
+            (d / "status.json").write_text(json.dumps(st, indent=2), encoding="utf-8")
+            n += 1
+        if n:
+            self.out(f"{n} runs recorded as failed have results with NA values: marked as partial (not run again).")
+        return n
 
     def one(self, base: AquModel, run: dict, total: int) -> None:
         d = self.run_dir(run)
@@ -280,10 +317,17 @@ class StudyRunner:
             model.write(d / "model.aqu")
             write_parameter_file(d / "run.par", [row])
             write_definition_file(d / "outputs.def", self.study.outputs)
-            run_parameter_sweep(self.study.aquasim, d / "model.aqu", d / "run.par", d / "outputs.def",
-                                d / "results.res", d / "aquasim.log")
-            read_results(d / "run.par", d / "outputs.def", d / "results.res")  # checks the result file
-            status.update(status="done")
+            try:
+                run_parameter_sweep(self.study.aquasim, d / "model.aqu", d / "run.par", d / "outputs.def",
+                                    d / "results.res", d / "aquasim.log")
+                status.update(status="done")
+            except RuntimeError as err:
+                # The simulation ran, but AQUASIM could not calculate some requested values (NA).
+                if "only partially successful" not in str(err) or not (d / "results.res").is_file():
+                    raise
+                status.update(status="partial", error=_missing_reason(err))
+            records = read_results(d / "run.par", d / "outputs.def", d / "results.res", allow_missing=True)
+            status["missing_values"] = sum(r["value"] is None for r in records)
         except Exception as err:  # noqa: BLE001 - every failure is recorded per run
             status.update(status="failed", error=str(err)[-2000:])
         status["seconds"] = round(time.perf_counter() - t0, 1)
@@ -292,6 +336,8 @@ class StudyRunner:
             self.done += 1
             values = ", ".join(f"{k}={v}" for k, v in run["values"].items())
             self.out(f"[{self.done}/{total}] {run['id']} {status['status']} in {status['seconds']} s ({values})")
+            if status["status"] == "partial":
+                self.out(f"      {status['missing_values']} requested values are NA: {status['error']}")
             if status["status"] == "failed":
                 lines = [line for line in status["error"].splitlines() if line.strip()][:1]
                 log = d / "aquasim.log"
@@ -314,7 +360,7 @@ class StudyRunner:
         by_n: dict[int, list[float]] = {}
         for run in self.study.runs:
             st = self.status(run)
-            if st.get("status") != "done" or not st.get("seconds"):
+            if st.get("status") not in ("done", "partial") or not st.get("seconds"):
                 continue
             n = max((int(run["values"][k]) for k in grid_keys), default=max((f.grid_points for f in films), default=0))
             by_n.setdefault(n, []).append(float(st["seconds"]))
@@ -351,12 +397,13 @@ class StudyRunner:
                 st = self.status(run)
                 head = [run["id"]] + [run["values"].get(k, "") for k in keys] + [st.get("status", "not run"), st.get("seconds", "")]
                 d = self.run_dir(run)
-                if st.get("status") != "done":
+                if st.get("status") not in ("done", "partial"):
                     w.writerow(head + [""] * 8)
                     continue
-                for r in read_results(d / "run.par", d / "outputs.def", d / "results.res"):
+                for r in read_results(d / "run.par", d / "outputs.def", d / "results.res", allow_missing=True):
                     w.writerow(head + [r["variable"], r["calculation"], r["compartment"], r["zone_index"],
-                                       r["time"], r["space_coordinate"], r["coordinate_mode"], r["value"]])
+                                       r["time"], r["space_coordinate"], r["coordinate_mode"],
+                                       "NA" if r["value"] is None else r["value"]])
         return path
 
 

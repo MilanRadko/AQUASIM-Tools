@@ -30,8 +30,12 @@ grid = films[0].grid_points if films else 0
 out = ["fake aquasim", "Calculations:", "\t".join(par[0] + [d[0] for d in defs])]
 for k in range(1, 7):
     out.append("\t".join(d[k] for d in defs))
+na_after = float(os.environ.get("FAKE_AQUASIM_NA_AFTER", "inf"))  # NA for times after this
 for row in par[1:]:
     value = grid + sum(float(x) for x in row)
-    out.append("\t".join(row + [repr(value)] * len(defs)))
+    out.append("\t".join(row + ["NA" if float(d[4]) > na_after else repr(value) for d in defs]))
 Path(args[5]).write_text("\n".join(out) + "\n")
+if any(float(d[4]) > na_after for d in defs):
+    log.write_text("*** ERROR: calculation of model results only partially successful ***\n")
+    sys.exit(1)
 log.write_text("fake aquasim: ok\n")

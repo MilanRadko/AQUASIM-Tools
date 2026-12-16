@@ -5,6 +5,7 @@ It combines the .par, .def and .res files into tidy result records.
 """
 
 # AI provenance: Generated with OpenAI ChatGPT (GPT-6) | Date: 2026-10-12 | Human validation: pending
+# AI provenance: Anthropic Claude | Model: Claude Opus 5.5 | Contribution: AI-assisted development (allow_missing for NA values) | Generated: 2026-12-16T20:00:00Z | Human review: pending
 
 from pathlib import Path
 import math
@@ -48,6 +49,7 @@ def read_results(
     parameter_file: Path,
     definition_file: Path,
     result_file: Path,
+    allow_missing: bool = False,
 ) -> list[dict]:
     """Parse an AQUASIM -r result file into one record per output value.
 
@@ -125,7 +127,11 @@ def read_results(
     ):
         if len(row) != expected_header_width:
             raise ValueError(f"Unexpected number of columns for run {run_id}")
-        numbers = [_as_float(value, f".res run {run_id}") for value in row]
+        # AQUASIM writes NA for results it could not calculate (e.g. a time after
+        # the end of the calculation). With allow_missing they become None.
+        n_par = len(parameter_names)
+        numbers = [None if (allow_missing and i >= n_par and value.upper() == "NA")
+                   else _as_float(value, f".res run {run_id}") for i, value in enumerate(row)]
         actual_parameters = numbers[:len(parameter_names)]
 
         for name, actual, expected in zip(parameter_names, actual_parameters, expected_parameters):

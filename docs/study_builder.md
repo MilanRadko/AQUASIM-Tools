@@ -16,7 +16,9 @@
 - writes one folder per run under `<results>/<study>/runs/` with `model.aqu` (grid points and constants set), `run.par`, `outputs.def`, `results.res`, `aquasim.log`, `status.json`;
 - runs `aquasimb -r` for each run, several in parallel;
 - writes `results.csv` (one row per run and output value) and `study_info.json` (interface version from git, Python, computer, time);
-- skips finished runs when started again; `--retry` repeats failed runs.
+- marks a run **partial** when the simulation ran but AQUASIM could not calculate some requested values (`NA` in `results.res`, log: "calculation of model results only partially successful"); its values and run time are kept, missing values are `NA` in `results.csv`;
+- refuses output times outside the calculation before starting (they always give `NA`);
+- skips finished and partial runs when started again; `--retry` repeats failed runs.
 
 `python -m aquasim_interface.study list study.toml` lists the runs without starting AQUASIM.
 

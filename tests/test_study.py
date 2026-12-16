@@ -129,6 +129,35 @@ coordinate_mode = "r"
         states = [json.loads((study.result_dir / "runs" / r["id"] / "status.json").read_text())["status"] for r in study.runs]
         self.assertEqual(states.count("failed"), 2)
 
+    @unittest.skipIf(os.name == "nt", "stand-in program is a POSIX script")
+    def test_partial_results_kept(self):
+        os.environ["FAKE_AQUASIM_NA_AFTER"] = "60"  # outputs at t = 100 become NA
+        self.addCleanup(os.environ.pop, "FAKE_AQUASIM_NA_AFTER")
+        os.environ["FAKE_AQUASIM_SLEEP"] = "0.15"
+        self.addCleanup(os.environ.pop, "FAKE_AQUASIM_SLEEP")
+        study = load_study(self.write())
+        self.assertEqual(StudyRunner(study, out=lambda s: None).execute(), 0)
+        st = json.loads((study.result_dir / "runs" / "run0001" / "status.json").read_text())
+        self.assertEqual((st["status"], st["missing_values"]), ("partial", 4))
+        with (study.result_dir / "results.csv").open(encoding="utf-8") as fh:
+            values = [r["value"] for r in csv.DictReader(fh, delimiter=";")]
+        self.assertEqual((values.count("NA"), len(values)), (24, 48))
+        self.assertTrue((study.result_dir / "run_times.json").is_file())
+        # a status file of an earlier version ("failed") is turned into "partial" without a new run
+        sf = study.result_dir / "runs" / "run0002" / "status.json"
+        st = json.loads(sf.read_text()); st["status"] = "failed"; sf.write_text(json.dumps(st))
+        lines = []
+        StudyRunner(load_study(self.write()), out=lines.append).execute()
+        self.assertTrue(any("marked as partial" in x for x in lines))
+        self.assertEqual(json.loads(sf.read_text())["status"], "partial")
+
+    def test_output_time_after_end_refused(self):
+        from aquasim_interface.study import check_model
+        p = self.write()
+        p.write_text(p.read_text().replace("times = [50, 100]", "times = [50, 3500]"))
+        with self.assertRaisesRegex(ValueError, "outside calculation"):
+            check_model(load_study(p))
+
     def test_only_grid_factor_uses_a_model_constant(self):
         p = self.write()
         p.write_text(p.read_text().replace('[[factor]]\nkind = "constant"\nname = "b_H"\nvalues = [0.2, 0.4]\n', ""))
