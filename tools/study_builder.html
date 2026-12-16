@@ -2159,7 +2159,8 @@ if (typeof module !== "undefined" && module.exports) module.exports = StudyCore;
       i.addEventListener("input", function () { o[key] = i.value; renderGenerate(); });
       row.appendChild(el("label", null, [label + " ", i]));
     }
-    field("Times", "timesText", "16em");
+    var cc = m.calculations.filter(function (c) { return Number(c.number) === o.calculation; })[0];
+    field("Times" + (cc ? " (" + cc.initialTime + " … " + endTime(cc) + ")" : ""), "timesText", "16em");
     field("Positions", "positionsText", "14em");
     var msel = el("select");
     [["r", "relative"], ["a", "absolute (m)"]].forEach(function (x) { var op = el("option", { value: x[0], text: x[1] }); if (o.coordinateMode === x[0]) op.selected = true; msel.appendChild(op); });
@@ -2241,6 +2242,12 @@ if (typeof module !== "undefined" && module.exports) module.exports = StudyCore;
       var times = listOf(o.timesText), pos = listOf(o.positionsText);
       if (!o.variables.length) errs.push("Output block " + (i + 1) + ": no variables chosen.");
       if (!times.length) errs.push("Output block " + (i + 1) + ": times not readable.");
+      var calc = state.model.calculations.filter(function (c) { return Number(c.number) === o.calculation; })[0];
+      if (calc) {
+        var t0 = Number(calc.initialTime), t1 = endTime(calc);
+        var out = times.filter(function (t) { return t < t0 || t > t1 + 1e-9; });
+        if (out.length) errs.push("Output block " + (i + 1) + ": times " + out.join(", ") + " lie outside calculation " + calc.name + " (" + t0 + " … " + t1 + "); AQUASIM would write NA.");
+      }
       if (!pos.length) errs.push("Output block " + (i + 1) + ": positions not readable.");
       return { variables: o.variables, calculation: o.calculation, compartment: o.compartment, zone: o.zone, times: times, positions: pos, coordinateMode: o.coordinateMode };
     });
