@@ -22,6 +22,7 @@ out.values = [
   S.values({ mode: "log", from: "0.01", to: "1", count: "3" }),
   S.values({ mode: "list", text: "0.5 2", min: 0, max: 1 }),
   S.values({ mode: "list", text: "2.5" }, true),
+  S.values({ mode: "list", text: "5 7 10" }, true),
 ];
 const factors = [{ kind: "grid_points", name: "Biofilm", values: [10, 20, 50, 100] }, { kind: "constant", name: "b_H", values: [0.2, 0.4, 0.6] }];
 out.runCount = S.runCount(factors);

@@ -4,7 +4,7 @@
 
 ## Workflow
 1. Open `tools/study_builder.html` and drop the model (`.aqu`).
-2. **What to vary**: tick grid points of a biofilm compartment and/or constants. Values as a list (`10 20 50 100` or `10, 20, 50`; decimal point), as start, step and number, or logarithmically spaced. Values must lie within the range the model sets for the constant. Every combination is run (full factorial).
+2. **What to vary**: tick grid points of a biofilm compartment and/or constants. Values as a list (`10 20 50 100` or `10, 20, 50`; decimal point), as start, step and number, or logarithmically spaced. Values must lie within the range the model sets for the constant. Grid points: at least 7 (= 5 volumes); AQUASIM 2.1g does not read a biofilm compartment with fewer ("problem during reading loadfile", tested 2026-12-16). Every combination is run (full factorial).
 3. **What to record**: blocks of variables, compartment, zone, times and positions (relative 0…1 or absolute in m). In a biofilm compartment zone 1 is the biofilm matrix, zone 0 the bulk volume.
 4. **Number of runs and run time**: the page shows the number of runs and, once a benchmark file is loaded, the estimated duration for the chosen number of parallel runs.
 5. **Files, programs and processors**: paths are pasted (a browser cannot read them from a folder dialog) and remembered in the browser. *Parallel runs*: the page proposes the number of logical processors minus one, so one stays free for other work.

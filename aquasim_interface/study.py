@@ -57,7 +57,7 @@ import threading
 import time
 import tomllib
 
-from .aqu_tree import AquModel, aquasim_number
+from .aqu_tree import MIN_GRID_POINTS, AquModel, aquasim_number
 from .definitions import write_definition_file
 from .parameters import write_parameter_file
 from .results import read_results
@@ -122,8 +122,9 @@ def load_study(path: str | Path) -> Study:
             raise ValueError(f"Factor {i} ({f.get('name')}): no values.")
         if len(set(map(float, values))) != len(values):
             raise ValueError(f"Factor {i} ({f.get('name')}): repeated values.")
-        if f["kind"] == "grid_points" and any(int(v) != v or v < 3 for v in values):
-            raise ValueError(f"Factor {i} ({f.get('name')}): grid points must be whole numbers >= 3.")
+        if f["kind"] == "grid_points" and any(int(v) != v or v < MIN_GRID_POINTS for v in values):
+            raise ValueError(f"Factor {i} ({f.get('name')}): grid points must be whole numbers >= {MIN_GRID_POINTS} "
+                             "(AQUASIM 2.1g does not read fewer).")
         factors.append(Factor(f["kind"], str(f["name"]), values))
     keys = [f.key for f in factors]
     if len(set(keys)) != len(keys):
