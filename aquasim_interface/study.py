@@ -92,10 +92,8 @@ class Study:
 
 def clean_path(value: str | None) -> str:
     """Remove blanks and the quotes that Windows' "Copy as path" puts around a path."""
-    value = (value or "").strip()
-    while len(value) >= 2 and value[0] == value[-1] and value[0] in "\"'":
-        value = value[1:-1].strip()
-    return value
+    # Windows paths cannot contain double quotes: remove all; single quotes only at the ends.
+    return (value or "").replace('"', "").strip().strip("'").strip()
 
 
 def _path(value: str | None, base: Path) -> Path | None:

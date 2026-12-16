@@ -148,6 +148,7 @@ class Paths(unittest.TestCase):
         self.assertEqual(clean_path(' "C:\\Users\\me\\model.aqu" '), "C:\\Users\\me\\model.aqu")
         self.assertEqual(clean_path("'C:\\a b\\x.aqu'"), "C:\\a b\\x.aqu")
         self.assertEqual(clean_path("C:\\plain"), "C:\\plain")
+        self.assertEqual(clean_path('"C:\\models\\only_leading.aqu'), "C:\\models\\only_leading.aqu")
 
     def test_quoted_model_path_in_study_file(self):
         with tempfile.TemporaryDirectory() as tmp:

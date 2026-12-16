@@ -21,10 +21,9 @@
   }
   function clear(n) { while (n.firstChild) n.removeChild(n.firstChild); return n; }
   // Paths copied with Explorer's "Copy as path" come in quotes; they are removed.
+  // Windows paths cannot contain double quotes, so every " is removed; single quotes only at the ends.
   function cleanPath(s) {
-    s = String(s || "").trim();
-    while (s.length >= 2 && s[0] === s[s.length - 1] && (s[0] === '"' || s[0] === "'")) s = s.slice(1, -1).trim();
-    return s;
+    return String(s || "").replace(/"/g, "").trim().replace(/^'+|'+$/g, "").trim();
   }
   function showError(msg) { var m = $("#message"); m.textContent = msg; m.hidden = !msg; }
 
@@ -47,7 +46,7 @@
     var s = load();
     $("#f-name").value = name.replace(/\.aqu$/i, "").replace(/[^A-Za-z0-9_\-]/g, "_") + "_study";
     if (!$("#f-model").value || $("#f-model").dataset.file !== name) {
-      $("#f-model").value = s.modelDir ? S.joinWin(s.modelDir, name) : "";
+      $("#f-model").value = s.modelDir ? S.joinWin(cleanPath(s.modelDir), name) : "";
       $("#f-model").dataset.file = name;
     }
     $("#start").hidden = true; $("#app").hidden = false;
@@ -391,7 +390,7 @@
     var fields = { "#f-aquasim": "aquasim", "#f-interface": "interfaceDir", "#f-python": "python", "#f-scripts": "scriptDir", "#f-results": "resultDir" };
     Object.keys(fields).forEach(function (id) {
       var inp = $(id);
-      if (s[fields[id]]) inp.value = s[fields[id]];
+      if (s[fields[id]]) inp.value = cleanPath(s[fields[id]]);
       inp.addEventListener("input", function () { var o = {}; o[fields[id]] = cleanPath(inp.value); save(o); renderGenerate(); });
     });
     $("#f-model").addEventListener("input", function () {
